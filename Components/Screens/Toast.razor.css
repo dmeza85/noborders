@@ -66,12 +66,6 @@
   margin-top: 5px;
 }
 
-.nb-toast__undo {
-  font-size: 10.5px;
-  color: var(--nb-accent);
-  margin-top: 8px;
-}
-
 .nb-toast__progress-track {
   height: 2px;
   border-radius: 2px;

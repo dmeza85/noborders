@@ -18,6 +18,13 @@
   color: var(--nb-text-muted-strong);
 }
 
+.nb-log-row__source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .nb-log-row__level {
   color: var(--nb-text-info-muted);
 }

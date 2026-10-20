@@ -14,7 +14,9 @@
             <div class="nb-hotkeys-page__binding-sub">Listening… press a key combination. Esc to cancel.</div>
         </div>
         <div class="nb-hotkeys-page__combo">
-            <div class="nb-hotkeys-page__capture-slot"></div>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingCtrl">Ctrl</KeyCap>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingShift">Shift</KeyCap>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingAlt">Alt</KeyCap>
         </div>
     }
     else
@@ -50,7 +52,9 @@
             <div class="nb-hotkeys-page__binding-sub">Listening… press a key combination. Esc to cancel.</div>
         </div>
         <div class="nb-hotkeys-page__combo">
-            <div class="nb-hotkeys-page__capture-slot"></div>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingCtrl">Ctrl</KeyCap>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingShift">Shift</KeyCap>
+            <KeyCap Active="@State.IsHotkeyCaptureHoldingAlt">Alt</KeyCap>
         </div>
     }
     else

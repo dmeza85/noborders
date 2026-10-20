@@ -4,7 +4,7 @@
 
 <h1 align="center">NoBorders</h1>
 <p align="center">A Windows borderless-window manager for games.</p>
-<p align="center"><strong>v1.2.5</strong> · Windows 10/11 (x64) · portable, no installer</p>
+<p align="center">Windows 10/11 (x64) · portable, no installer</p>
 
 ---
 
@@ -83,8 +83,9 @@ status.
 
 **Hotkeys**
 - Two global hotkeys (default `Ctrl+F10` add-focused-app, `Ctrl+F11`
-  re-apply/refresh), rebindable by pressing a new combo, with live
-  active/disabled/conflict status.
+  re-apply/refresh), rebindable by pressing a new combo — modifier keys
+  light up live as you hold them — with live active/disabled/conflict
+  status.
 
 **Artwork**
 - Optional personal SteamGridDB API key for hero banners/icons; falls back
@@ -106,50 +107,38 @@ status.
 - Minimize to tray (keeps enforcing while hidden), start with Windows, start
   minimized.
 
+**Appearance**
+- Dark or Light theme, covering the full UI, the tray right-click menu, and
+  the window title bar.
+- Tray/taskbar icon color: Violet (default, matches the real taskbar icon),
+  Mono, Green, or Red.
+
 **Diagnostics**
 - Live Activity Log (filter by Info/Warn/Error, free-text search,
   pause/auto-scroll, per-entry detail with Copy/Restart-as-Admin).
 - Verbose logging toggle, session error counter, and a "Full Reset" that
   wipes every setting and restarts fresh (confirmation-gated).
+- Export Log — saves the last 2000 lines to a timestamped file, wherever you
+  choose.
+
+**About**
+- Shows the running version and the in-app changelog, pulled straight from
+  `CHANGELOG.md`.
 
 **Tray icon**
-- Theme-adaptive mono icon, dims when enforcement is paused.
+- Matches the real taskbar icon by default (color configurable — see
+  Appearance above), dims when enforcement is paused.
 - Right-click menu shows your tracked games with a live borderless-status
   dot, plus Pause/Resume Enforcement.
 
 ## Known Bugs / Limitations
 
-- **Export Log button does nothing** — present in Settings → Diagnostics but
-  not wired up yet.
-- **Toast "Undo" isn't functional** — the toast component supports an Undo
-  link, but nothing currently triggers it (the Display/Matching tabs' own
-  ↶ Undo button works fine; this is the separate toast-level one).
-- **Target Monitor dropdown is a plain native `<select>`**, not the custom
-  popup from the original design mock — a cosmetic gap only.
-- **Hotkey "Listening…" capture has no live modifier-chip feedback** (e.g.
-  Ctrl/Shift lighting up as held) — shows a static "Listening…" placeholder
-  while waiting for a combo.
 - **Settings and the Activity Log are in-app panels, not separate OS
-  windows** — by design for now, but noted as a possible future change.
+  windows** — a deliberate design choice, not a gap.
 - **WebView2 rendering has historically been fragile around sleep/wake and
-  minimized startup** (fixed across v1.1.0, v1.1.1, v1.2.1 for three
+  minimized startup** (fixed across several past releases for three
   distinct trigger paths) — no open issue currently, but worth
   regression-watching if a blank/grey window ever reappears.
-- Light theme isn't available — NoBorders is dark-only.
-
-## Todo / Roadmap
-
-- [ ] Wire up Settings → Diagnostics → Export Log.
-- [ ] Either remove the unused toast-level Undo affordance or give it a real
-      snapshot/restore to call.
-- [ ] Custom-styled Target Monitor dropdown, matching the rest of the UI.
-- [ ] Live modifier-key feedback in the hotkey capture UI.
-- [ ] Evaluate making Settings/Activity Log real separate windows instead of
-      in-app panels.
-- [ ] Add a LICENSE file.
-- [ ] CI build/release pipeline (currently built and versioned by hand; see
-      the post-commit hook that rebuilds `bin/Release/.../publish/` on a
-      version bump).
 
 ## Requirements
 

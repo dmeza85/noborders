@@ -22,7 +22,7 @@
 
 <div class="nb-diagnostics-page__footer">
     <div class="nb-diagnostics-page__footer-text nb-mono">@ErrorCountText</div>
-    <button type="button" class="nb-diagnostics-page__export">Export Log</button>
+    <button type="button" class="nb-diagnostics-page__export" @onclick="() => State.ExportLog()">Export Log</button>
 </div>
 
 <div class="nb-diagnostics-page__reset-row">

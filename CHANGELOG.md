@@ -3,6 +3,32 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v1.5.0 — 2026-10-20
+
+### New
+
+- **Settings > Diagnostics > Export Log** — saves the last 2000 lines of the
+  log to a timestamped file, via a normal save dialog.
+- **Live modifier-key feedback while rebinding a hotkey** — Ctrl/Shift/Alt
+  light up as you hold them during "Listening…" capture.
+- Added a LICENSE file (MIT) — the project didn't have one before.
+
+### Changed
+
+- **Target Monitor (Display tab) is now a custom-styled dropdown**, matching
+  the rest of the UI, instead of a plain native `<select>`.
+
+### Removed
+
+- **The toast-level "Undo" link** — it was never wired to anything (the
+  Display/Matching tabs' own ↶ Undo button is unaffected and still works).
+
+### Fixed
+
+- Fixed a long log entry's "source" label (e.g.
+  `ReapplyBorderlessForSelectedGame`) overflowing its fixed-width column and
+  visually overlapping the message text next to it in the Activity Log.
+
 ## v1.4.0 — 2026-10-20
 
 ### New

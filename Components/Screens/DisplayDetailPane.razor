@@ -9,20 +9,30 @@
         <div class="nb-display-pane__select">
             @if (State.MonitorOptions.Count == 0)
             {
-                <select class="nb-display-pane__select-native" disabled>
-                    <option>No monitor</option>
-                </select>
+                <div class="nb-display-pane__select-trigger nb-display-pane__select-trigger--disabled">
+                    <span>No monitor</span>
+                    <span class="nb-display-pane__select-caret">▾</span>
+                </div>
             }
             else
             {
-                <select class="nb-display-pane__select-native" @onchange="OnMonitorChanged">
-                    @foreach (var m in State.MonitorOptions)
-                    {
-                        <option value="@m" selected="@(m == TargetMonitorName)">@m</option>
-                    }
-                </select>
+                <div class="nb-display-pane__select-trigger" role="button" @onclick="ToggleMonitorDropdown">
+                    <span>@TargetMonitorName</span>
+                    <span class="nb-display-pane__select-caret">▾</span>
+                </div>
+
+                @if (_monitorDropdownOpen)
+                {
+                    <div class="nb-display-pane__select-backdrop" @onclick="CloseMonitorDropdown"></div>
+                    <div class="nb-display-pane__select-list">
+                        @foreach (var m in State.MonitorOptions)
+                        {
+                            <div @key="m" class="nb-display-pane__select-option @(m == TargetMonitorName ? "nb-display-pane__select-option--selected" : "")"
+                                 role="button" @onclick="() => SelectMonitor(m)">@m</div>
+                        }
+                    </div>
+                }
             }
-            <span class="nb-display-pane__select-caret">▾</span>
         </div>
 
         <div class="nb-display-pane__row">
@@ -101,12 +111,16 @@
         ?? State.KnownMonitors.FirstOrDefault()
         ?? string.Empty;
 
-    private void OnMonitorChanged(ChangeEventArgs e)
+    private bool _monitorDropdownOpen;
+
+    private void ToggleMonitorDropdown() => _monitorDropdownOpen = !_monitorDropdownOpen;
+    private void CloseMonitorDropdown() => _monitorDropdownOpen = false;
+
+    private void SelectMonitor(string name)
     {
-        var value = e.Value?.ToString();
-        if (string.IsNullOrEmpty(value)) return;
         EnsureSelected();
-        State.SelectMonitorScope(value);
+        State.SelectMonitorScope(name);
+        _monitorDropdownOpen = false;
     }
 
     // Write actions below all guard on the real selected game, which can

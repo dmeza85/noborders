@@ -13,6 +13,11 @@
 }
 
 .nb-display-pane__select {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.nb-display-pane__select-trigger {
   height: var(--nb-control-height-standard);
   border-radius: var(--nb-radius-input);
   border: 1px solid var(--nb-border);
@@ -21,46 +26,57 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  margin-bottom: 18px;
   font: 500 13px/1 var(--nb-font-ui);
   color: var(--nb-text-bright);
-  position: relative;
-}
-
-/* Phase 4.2: a real <select> layered over the styled box above — its own
-   native popup list isn't reskinned to match the mock (browser-drawn), a
-   deliberate fidelity tradeoff left for a possible Phase 6 pass. */
-.nb-display-pane__select-native {
-  appearance: none;
-  -webkit-appearance: none;
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: inherit;
-  font: inherit;
-  padding: 0 30px 0 12px;
   cursor: pointer;
 }
 
-.nb-display-pane__select-native:disabled {
+.nb-display-pane__select-trigger--disabled {
   cursor: default;
   color: var(--nb-text-muted);
 }
 
-.nb-display-pane__select-native option {
-  background: var(--nb-field-alt);
-  color: var(--nb-text-bright);
+.nb-display-pane__select-caret {
+  color: var(--nb-text-muted);
 }
 
-.nb-display-pane__select-caret {
-  position: relative;
-  z-index: 2;
-  color: var(--nb-text-muted);
-  pointer-events: none;
+.nb-display-pane__select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+}
+
+.nb-display-pane__select-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 160;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--nb-field-alt);
+  border: 1px solid var(--nb-border-strong);
+  border-radius: var(--nb-radius-input);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+.nb-display-pane__select-option {
+  padding: 8px 10px;
+  border-radius: var(--nb-radius-pill);
+  font: 500 13px/1 var(--nb-font-ui);
+  color: var(--nb-text-body);
+  cursor: pointer;
+}
+
+.nb-display-pane__select-option:hover {
+  background: var(--nb-raised);
+}
+
+.nb-display-pane__select-option--selected {
+  background: rgba(var(--nb-accent-rgb), .14);
+  color: var(--nb-accent-text);
+  font-weight: 600;
 }
 
 .nb-display-pane__row {

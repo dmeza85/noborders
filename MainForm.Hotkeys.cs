@@ -22,6 +22,10 @@ namespace NoBorders
             display.Text = "Press new key combo… (Esc to cancel)";
             button.Text  = "Listening… (click to cancel)";
 
+            _capturingHotkeyCtrl  = false;
+            _capturingHotkeyShift = false;
+            _capturingHotkeyAlt   = false;
+
             BeginInvoke(new MethodInvoker(() => display.Focus()));
 
             _appState.RaiseChanged();
@@ -40,7 +44,39 @@ namespace NoBorders
             _capturingHotkeyButton  = null;
             _capturingHotkeyLabel   = string.Empty;
 
+            _capturingHotkeyCtrl  = false;
+            _capturingHotkeyShift = false;
+            _capturingHotkeyAlt   = false;
+
             RegisterHotkeys();
+            _appState.RaiseChanged();
+        }
+
+        private void ResetCapturingModifiers()
+        {
+            if (_capturingHotkeyId == 0) return;
+            if (!_capturingHotkeyCtrl && !_capturingHotkeyShift && !_capturingHotkeyAlt) return;
+
+            _capturingHotkeyCtrl  = false;
+            _capturingHotkeyShift = false;
+            _capturingHotkeyAlt   = false;
+            _appState.RaiseChanged();
+        }
+
+        private void CaptureHotkeyModifierUp(KeyEventArgs e, TextBox display)
+        {
+            if (_capturingHotkeyId == 0 || _capturingHotkeyDisplay != display) return;
+            if (e.KeyCode is not (Keys.ShiftKey or Keys.ControlKey or Keys.Menu)) return;
+
+            e.Handled = true;
+
+            switch (e.KeyCode)
+            {
+                case Keys.ControlKey: _capturingHotkeyCtrl  = false; break;
+                case Keys.ShiftKey:   _capturingHotkeyShift = false; break;
+                case Keys.Menu:       _capturingHotkeyAlt   = false; break;
+            }
+
             _appState.RaiseChanged();
         }
 
@@ -48,7 +84,18 @@ namespace NoBorders
         {
             if (_capturingHotkeyId == 0 || _capturingHotkeyDisplay != display) return;
             e.SuppressKeyPress = true;
-            if (e.KeyCode is Keys.ShiftKey or Keys.ControlKey or Keys.Menu) return;
+
+            if (e.KeyCode is Keys.ShiftKey or Keys.ControlKey or Keys.Menu)
+            {
+                switch (e.KeyCode)
+                {
+                    case Keys.ControlKey: _capturingHotkeyCtrl  = true; break;
+                    case Keys.ShiftKey:   _capturingHotkeyShift = true; break;
+                    case Keys.Menu:       _capturingHotkeyAlt   = true; break;
+                }
+                _appState.RaiseChanged();
+                return;
+            }
 
             string label = _capturingHotkeyLabel;
 
@@ -86,6 +133,10 @@ namespace NoBorders
             _capturingHotkeyDisplay = null;
             _capturingHotkeyButton  = null;
             _capturingHotkeyLabel   = string.Empty;
+
+            _capturingHotkeyCtrl  = false;
+            _capturingHotkeyShift = false;
+            _capturingHotkeyAlt   = false;
 
             RegisterHotkeys();
             ShowStatus($"{label} hotkey updated to {config}.");

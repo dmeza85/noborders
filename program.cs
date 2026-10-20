@@ -518,6 +518,9 @@ namespace NoBorders
         void ApplyMonitorDefaultToAllGames();
         bool IsCapturingHotkeyAdd { get; }
         bool IsCapturingHotkeyRefresh { get; }
+        bool IsHotkeyCaptureHoldingCtrl { get; }
+        bool IsHotkeyCaptureHoldingShift { get; }
+        bool IsHotkeyCaptureHoldingAlt { get; }
         void ToggleHotkeyAddCapture();
         void ToggleHotkeyRefreshCapture();
         void ToggleMinimizeToTray();
@@ -556,6 +559,7 @@ namespace NoBorders
         void RemoveIgnoredProcess(string exeName);
         void ConfirmClearIgnoredProcesses();
         void ConfirmFullReset();
+        void ExportLog();
         int Width { get; }
         void AdjustWidth(int delta);
         int Height { get; }
@@ -887,6 +891,10 @@ namespace NoBorders
         private Button?       _capturingHotkeyButton  = null;
         private string        _capturingHotkeyLabel   = string.Empty;
 
+        private bool _capturingHotkeyCtrl  = false;
+        private bool _capturingHotkeyShift = false;
+        private bool _capturingHotkeyAlt   = false;
+
         private readonly Dictionary<IntPtr, GameConfig> _trackedWindows = new Dictionary<IntPtr, GameConfig>();
         private readonly Dictionary<IntPtr, CancellationTokenSource> _pending = new Dictionary<IntPtr, CancellationTokenSource>();
 
@@ -1001,6 +1009,9 @@ namespace NoBorders
         void IMainFormBridge.ApplyMonitorDefaultToAllGames() => ApplyMonitorDefaultToAllGames();
         bool IMainFormBridge.IsCapturingHotkeyAdd => _capturingHotkeyId == HOTKEY_ID_ADD;
         bool IMainFormBridge.IsCapturingHotkeyRefresh => _capturingHotkeyId == HOTKEY_ID_REFRESH;
+        bool IMainFormBridge.IsHotkeyCaptureHoldingCtrl => _capturingHotkeyCtrl;
+        bool IMainFormBridge.IsHotkeyCaptureHoldingShift => _capturingHotkeyShift;
+        bool IMainFormBridge.IsHotkeyCaptureHoldingAlt => _capturingHotkeyAlt;
         void IMainFormBridge.ToggleHotkeyAddCapture() => ToggleHotkeyAddCapture();
         void IMainFormBridge.ToggleHotkeyRefreshCapture() => ToggleHotkeyRefreshCapture();
         void IMainFormBridge.ToggleMinimizeToTray() => ToggleMinimizeToTray();
@@ -1071,6 +1082,7 @@ namespace NoBorders
         void IMainFormBridge.RemoveIgnoredProcess(string exeName) => RemoveIgnoredProcess(exeName);
         void IMainFormBridge.ConfirmClearIgnoredProcesses() => ConfirmClearIgnoredProcesses();
         void IMainFormBridge.ConfirmFullReset() => ConfirmFullReset();
+        void IMainFormBridge.ExportLog() => ExportLog();
         int IMainFormBridge.Width => (int)_numWidth.Value;
         void IMainFormBridge.AdjustWidth(int delta) => AdjustWidth(delta);
         int IMainFormBridge.Height => (int)_numHeight.Value;
@@ -1855,6 +1867,8 @@ namespace NoBorders
             _txtHotkeyAdd.ReadOnly = true;
             _txtHotkeyAdd.Text     = _settings.HotkeyAddApp.ToString();
             _txtHotkeyAdd.KeyDown += (s, e) => CaptureHotkey(e, _txtHotkeyAdd);
+            _txtHotkeyAdd.KeyUp   += (s, e) => CaptureHotkeyModifierUp(e, _txtHotkeyAdd);
+            _txtHotkeyAdd.Leave   += (s, e) => ResetCapturingModifiers();
             pnlHkAdd.Controls.Add(_txtHotkeyAdd);
 
             _btnSetHotkeyAdd.Text   = "Set Hotkey";
@@ -1890,6 +1904,8 @@ namespace NoBorders
             _txtHotkeyRefresh.ReadOnly = true;
             _txtHotkeyRefresh.Text     = _settings.HotkeyRefreshApp.ToString();
             _txtHotkeyRefresh.KeyDown += (s, e) => CaptureHotkey(e, _txtHotkeyRefresh);
+            _txtHotkeyRefresh.KeyUp   += (s, e) => CaptureHotkeyModifierUp(e, _txtHotkeyRefresh);
+            _txtHotkeyRefresh.Leave   += (s, e) => ResetCapturingModifiers();
             pnlHkRef.Controls.Add(_txtHotkeyRefresh);
 
             _btnSetHotkeyRefresh.Text   = "Set Hotkey";
@@ -2898,6 +2914,34 @@ namespace NoBorders
             _settings.IgnoredProcesses.Clear();
             SaveConfig();
             _appState.RaiseChanged();
+        }
+
+        private void ExportLog()
+        {
+            try
+            {
+                string[] lines = File.Exists(AppLogger.LogPath)
+                    ? File.ReadAllLines(AppLogger.LogPath)
+                    : Array.Empty<string>();
+                string[] lastLines = lines.Length > 2000 ? lines[^2000..] : lines;
+
+                using var sfd = new SaveFileDialog
+                {
+                    Title    = "Export Log",
+                    Filter   = "Log files (*.log)|*.log|All files (*.*)|*.*",
+                    FileName = $"NoBorders-log-{DateTime.Now:yyyy-MM-dd_HHmmss}.log",
+                };
+                if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+                File.WriteAllLines(sfd.FileName, lastLines);
+                AppLogger.Log($"ExportLog: wrote {lastLines.Length} line(s) to '{sfd.FileName}'.");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log(ex, "ExportLog");
+                MessageBox.Show(this, "Couldn't export the log — see noborders.log for details.",
+                    "Export Log", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void ConfirmFullReset()

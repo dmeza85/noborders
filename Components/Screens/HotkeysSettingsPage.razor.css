@@ -95,14 +95,6 @@
   font: 400 12px/1 var(--nb-font-ui);
 }
 
-.nb-hotkeys-page__capture-slot {
-  width: 34px;
-  height: 30px;
-  border-radius: var(--nb-radius-pill);
-  border: 1.5px dashed var(--nb-accent);
-  background: rgba(var(--nb-accent-rgb), .14);
-}
-
 .nb-hotkeys-page__rebind {
   flex: none;
   height: 30px;

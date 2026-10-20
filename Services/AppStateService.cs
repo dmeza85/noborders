@@ -81,6 +81,12 @@ namespace NoBorders.Services
 
         public bool IsCapturingHotkeyRefresh => _bridge.IsCapturingHotkeyRefresh;
 
+        public bool IsHotkeyCaptureHoldingCtrl => _bridge.IsHotkeyCaptureHoldingCtrl;
+
+        public bool IsHotkeyCaptureHoldingShift => _bridge.IsHotkeyCaptureHoldingShift;
+
+        public bool IsHotkeyCaptureHoldingAlt => _bridge.IsHotkeyCaptureHoldingAlt;
+
         public void ToggleHotkeyAddCapture() => _bridge.ToggleHotkeyAddCapture();
 
         public void ToggleHotkeyRefreshCapture() => _bridge.ToggleHotkeyRefreshCapture();
@@ -160,6 +166,8 @@ namespace NoBorders.Services
         public void ConfirmClearIgnoredProcesses() => _bridge.ConfirmClearIgnoredProcesses();
 
         public void ConfirmFullReset() => _bridge.ConfirmFullReset();
+
+        public void ExportLog() => _bridge.ExportLog();
 
         public int Width => _bridge.Width;
         public void AdjustWidth(int delta) => _bridge.AdjustWidth(delta);

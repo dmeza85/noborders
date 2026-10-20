@@ -3,7 +3,7 @@
 <div class="nb-log-row nb-log-row--@LevelClass nb-mono @(Selected ? "nb-log-row--selected" : "")" @onclick="() => OnSelect.InvokeAsync()">
     <div class="nb-log-row__time">@Time</div>
     <div class="nb-log-row__level">@LevelText</div>
-    <div class="nb-log-row__source">@Source</div>
+    <div class="nb-log-row__source" title="@Source">@Source</div>
     <div class="nb-log-row__message">@Message</div>
 </div>
 

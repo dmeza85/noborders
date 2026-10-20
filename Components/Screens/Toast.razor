@@ -11,10 +11,6 @@
                 <span class="nb-toast__title">@Title</span>
             </div>
             <div class="nb-toast__detail">@Detail</div>
-            @if (ShowUndo)
-            {
-                <div class="nb-toast__undo nb-mono">Undo · Ctrl+Shift+Z</div>
-            }
         </div>
     </div>
     <div class="nb-toast__progress-track">
@@ -26,7 +22,6 @@
     [Parameter] public string Title { get; set; } = "Borderless applied";
     [Parameter] public string Detail { get; set; } = "Helldivers 2 → 2560×1440 on LG 27GP850";
     [Parameter] public LogLevel Level { get; set; } = LogLevel.Ok;
-    [Parameter] public bool ShowUndo { get; set; } = false;
 
     [Parameter] public string IconUrl { get; set; } = "";
 
