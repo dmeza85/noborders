@@ -144,7 +144,7 @@
 
 .nb-shell__hero-meta {
   font-size: 12px;
-  color: #9a9aa8; /* one-off — doesn't match any named text token */
+  color: #9a9aa8;
   margin-top: 12px;
 }
 
@@ -178,7 +178,7 @@
   padding: 0 18px;
   background: rgba(255, 255, 255, .08);
   border: 1px solid rgba(255, 255, 255, .14);
-  color: var(--nb-text-bright);
+  color: #e8e8ee;
   font-weight: 600;
 }
 
@@ -331,7 +331,7 @@
 .nb-shell__tab {
   padding-bottom: 10px;
   font: 500 13px/1 var(--nb-font-ui);
-  color: #7a7a8a; /* one-off — doesn't match any named text token */
+  color: var(--nb-text-subline);
   cursor: pointer;
 }
 

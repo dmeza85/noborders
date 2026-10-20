@@ -129,6 +129,14 @@ namespace NoBorders.Services
 
         public void ToggleVerboseLogging() => _bridge.VerboseLogging = !_bridge.VerboseLogging;
 
+        public TrayIconColor TrayIconColor => _bridge.TrayIconColor;
+
+        public void SetTrayIconColor(TrayIconColor color) => _bridge.TrayIconColor = color;
+
+        public AppTheme AppTheme => _bridge.AppTheme;
+
+        public void SetAppTheme(AppTheme theme) => _bridge.AppTheme = theme;
+
         public bool ToastVisible => _bridge.ToastVisible;
         public string ToastTitle => _bridge.ToastTitle;
         public string ToastDetail => _bridge.ToastDetail;

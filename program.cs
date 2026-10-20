@@ -139,7 +139,15 @@ namespace NoBorders
         public bool AlwaysRunAsAdmin { get; set; } = false;
 
         public bool VerboseLogging { get; set; } = false;
+
+        public TrayIconColor TrayIconColor { get; set; } = TrayIconColor.Violet;
+
+        public AppTheme AppTheme { get; set; } = AppTheme.Dark;
     }
+
+    public enum TrayIconColor { Violet, Mono, Green, Red }
+
+    public enum AppTheme { Dark, Light }
 
     public enum MonitorAlignMode { Left, Center, Bottom, Right }
 
@@ -534,6 +542,8 @@ namespace NoBorders
         void ConfirmRestartAsStandardUser();
         bool AlwaysRunAsAdmin { get; set; }
         bool VerboseLogging { get; set; }
+        TrayIconColor TrayIconColor { get; set; }
+        AppTheme AppTheme { get; set; }
         void DismissElevationDialog();
         bool ToastVisible { get; }
         string ToastTitle { get; }
@@ -1023,6 +1033,31 @@ namespace NoBorders
             get => _settings.VerboseLogging;
             set { _settings.VerboseLogging = value; AppLogger.VerboseEnabled = value; QueueSave(); _appState.RaiseChanged(); }
         }
+        TrayIconColor IMainFormBridge.TrayIconColor
+        {
+            get => _settings.TrayIconColor;
+            set
+            {
+                _settings.TrayIconColor = value;
+                QueueSave();
+                ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
+                _appState.RaiseChanged();
+            }
+        }
+        AppTheme IMainFormBridge.AppTheme
+        {
+            get => _settings.AppTheme;
+            set
+            {
+                _settings.AppTheme = value;
+                QueueSave();
+                if (this.IsHandleCreated) ApplyTitleBarTheme();
+                ApplyTrayPaletteForTheme(value);
+                RebuildTrayMenu();
+                ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
+                _appState.RaiseChanged();
+            }
+        }
         void IMainFormBridge.DismissElevationDialog() => CloseElevationDialog();
         bool IMainFormBridge.ToastVisible => _toastVisible;
         string IMainFormBridge.ToastTitle => _toastTitle;
@@ -1369,7 +1404,7 @@ namespace NoBorders
         {
             try
             {
-                int useDark = 1;
+                int useDark = _settings.AppTheme == AppTheme.Dark ? 1 : 0;
                 DwmSetWindowAttribute(this.Handle,
                     DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
             }

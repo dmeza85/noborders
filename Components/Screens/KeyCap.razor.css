@@ -9,6 +9,6 @@
 
 .nb-keycap--active {
   background: var(--nb-raised);
-  border-color: #33333f;
+  border-color: var(--nb-outline-subtle);
   color: var(--nb-text-bright);
 }

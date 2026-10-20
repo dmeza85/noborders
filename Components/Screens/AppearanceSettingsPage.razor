@@ -1,0 +1,28 @@
+@namespace NoBorders.Components.Screens
+@using NoBorders
+@using NoBorders.Services
+@inject AppStateService State
+@implements IDisposable
+
+<div class="nb-appearance-page__title">Appearance</div>
+<div class="nb-appearance-page__subline">Theme and tray/taskbar icon color.</div>
+
+<div class="nb-text-label nb-appearance-page__label">THEME</div>
+<div class="nb-appearance-page__chips">
+    <div class="nb-appearance-page__chip @(State.AppTheme == AppTheme.Dark ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetAppTheme(AppTheme.Dark)">Dark</div>
+    <div class="nb-appearance-page__chip @(State.AppTheme == AppTheme.Light ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetAppTheme(AppTheme.Light)">Light</div>
+</div>
+
+<div class="nb-text-label nb-appearance-page__label nb-appearance-page__label--spaced">TRAY &amp; TASKBAR ICON COLOR</div>
+<div class="nb-appearance-page__chips">
+    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Violet ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Violet)">Violet</div>
+    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Mono ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Mono)">Mono</div>
+    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Green ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Green)">Green</div>
+    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Red ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Red)">Red</div>
+</div>
+
+@code {
+    protected override void OnInitialized() => State.Changed += OnStateChanged;
+    public void Dispose() => State.Changed -= OnStateChanged;
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+}

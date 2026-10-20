@@ -8,7 +8,7 @@
   width: 100%;
   height: 100%;
   background: var(--nb-surface);
-  border: 1px solid #33291a;
+  border: 1px solid var(--nb-elevation-border);
   border-radius: var(--nb-radius-window);
   padding: 22px 24px 20px;
 }
@@ -41,7 +41,7 @@
 
 .nb-elevation__body {
   font: 400 13px/1.55 var(--nb-font-ui);
-  color: #9a9aa8; /* one-off — doesn't match any named text token, same as the original mockup */
+  color: var(--nb-text-muted-strong);
 }
 
 .nb-elevation__detail {
@@ -52,7 +52,7 @@
   border: 1px solid var(--nb-border-subtle);
   font-size: 11px;
   line-height: 1.7;
-  color: #6a6a7a; /* one-off — matches LogRow's INFO-level color, coincidentally, same as the original mockup */
+  color: var(--nb-text-info-muted);
 }
 
 .nb-elevation__actions {

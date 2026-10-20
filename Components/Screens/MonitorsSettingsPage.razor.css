@@ -5,7 +5,7 @@
 
 .nb-monitors-page__subline {
   font: 400 12.5px/1.45 var(--nb-font-ui);
-  color: #7a7a8a; /* one-off — doesn't match any named text token */
+  color: var(--nb-text-subline);
   margin-top: 5px;
   max-width: 420px;
 }

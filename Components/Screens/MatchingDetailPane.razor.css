@@ -66,7 +66,7 @@
 /* design-handoff/README.md §5a: "Invalid pattern -> #ff6b74 dot and the
    regex parse error in that line, with the field border going #3a2028." */
 .nb-matching-pane__pattern-field--invalid {
-  border-color: #3a2028;
+  border-color: var(--nb-danger-border);
 }
 
 .nb-matching-pane__validity {
@@ -88,7 +88,7 @@
 }
 
 .nb-matching-pane__validity-dot--invalid {
-  background: #ff6b74;
+  background: var(--nb-danger);
 }
 
 .nb-matching-pane__chips {

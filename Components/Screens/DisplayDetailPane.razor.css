@@ -147,6 +147,7 @@
 
 .nb-display-pane__summary-text--ok {
   color: var(--nb-success);
+  font-size: 12px;
 }
 
 .nb-display-pane__summary-text--warning {

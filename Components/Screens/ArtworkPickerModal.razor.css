@@ -9,7 +9,7 @@
 
 .nb-art-picker__subline {
   font: 400 12.5px/1.4 var(--nb-font-ui);
-  color: #7a7a8a; /* one-off — matches AddRunningAppModal's own subline color */
+  color: var(--nb-text-subline);
   margin-top: 5px;
 }
 

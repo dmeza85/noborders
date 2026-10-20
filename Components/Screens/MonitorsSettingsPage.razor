@@ -8,7 +8,7 @@
     <div class="nb-monitors-page__subline">New games added on a monitor inherit these values. Existing games keep their own.</div>
 
     <div class="nb-monitors-page__group-header">
-        <div class="nb-text-label" style="color:var(--nb-success)">CONNECTED · @State.Monitors.Count</div>
+        <div class="nb-text-label" style="color:var(--nb-success);font-size:11px">CONNECTED · @State.Monitors.Count</div>
         <div class="nb-monitors-page__hairline"></div>
     </div>
     <div class="nb-monitors-page__grid">
@@ -70,8 +70,8 @@
             {
                 <div class="nb-monitors-page__align-btn" title="@opt.Title" @onclick="() => OnAlign(opt.Mode)">
                     <svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="1" y="1" width="30" height="22" rx="3" stroke="#4a4a58" stroke-width="1.6" />
-                        <rect x="@AlignIconX(opt.Mode)" y="@AlignIconY(opt.Mode)" width="14" height="10" rx="1.5" fill="#5c5c6e" />
+                        <rect x="1" y="1" width="30" height="22" rx="3" style="stroke: var(--nb-align-icon-stroke)" stroke-width="1.6" />
+                        <rect x="@AlignIconX(opt.Mode)" y="@AlignIconY(opt.Mode)" width="14" height="10" rx="1.5" style="fill: var(--nb-align-icon-fill)" />
                     </svg>
                     <span class="nb-monitors-page__align-lbl">@opt.Label</span>
                 </div>

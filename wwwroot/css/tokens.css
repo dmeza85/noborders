@@ -5,9 +5,6 @@
  * one place the app's native dark palette values are meant to line up
  * with). Do not hand-roll a color/size that already has a token here.
  *
- * Dark only — the design bundle is a single fixed palette with no light
- * mode (see MIGRATION_PLAN.md "Resolved decisions", 2026-08-10).
- *
  * Where the README gives a range or a pair of hex values for one bucket
  * (e.g. "Field: #131318 / #16161d"), both are kept as separate tokens
  * (`--nb-field`, `--nb-field-alt`) since the source notes they're distinct
@@ -16,7 +13,7 @@
  * screenshots when building that screen.
  */
 
-:root {
+:root, :root[data-theme="dark"] {
   /* ── Color · surfaces (darkest → lightest) ────────────────────────── */
   --nb-base:           #0a0a0c; /* canvas behind windows, deepest surfaces */
   --nb-chrome:          #0b0b0e; /* title bar, status bar, side rails, log list, preview well */
@@ -40,6 +37,19 @@
   --nb-text-secondary:  #8a8a99; /* sublines, hints, log metadata — contrast floor: anything the user *reads* must be this or lighter */
   --nb-text-muted:      #55556a; /* all-caps mono field labels, placeholders — decorative only, never body copy */
   --nb-text-faint:      #4e4e5c; /* table header strip only — decorative only */
+  --nb-text-subline:    #7a7a8a;
+  --nb-text-muted-strong: #9a9aa8;
+  --nb-text-info-muted: #6a6a7a;
+
+  --nb-toast-surface:   #111116;
+  --nb-outline-subtle:  #33333f;
+  --nb-outline-strong:  #3a3a4a;
+  --nb-elevation-border: #33291a;
+  --nb-modal-border:    #2a2a36;
+  --nb-preview-unknown-fill: repeating-linear-gradient(135deg, #111116 0 6px, #0d0d11 6px 12px);
+  --nb-log-row-separator: #101015;
+  --nb-align-icon-stroke: #4a4a58;
+  --nb-align-icon-fill:   #5c5c6e;
 
   /* ── Color · accent (violet) ──────────────────────────────────────── */
   --nb-accent-rgb:      139, 108, 255;
@@ -133,4 +143,64 @@
   --nb-placeholder-art-hero: repeating-linear-gradient(115deg, #1b1b23 0 10px, #141419 10px 20px);
   --nb-placeholder-thumb-selected: repeating-linear-gradient(135deg, #22222c 0 6px, #1a1a22 6px 12px);
   --nb-placeholder-thumb: repeating-linear-gradient(135deg, #1c1c24 0 6px, #16161d 6px 12px);
+}
+
+:root[data-theme="light"] {
+  /* ── Color · surfaces (lightest → darkest, same roles as dark, inverted) ── */
+  --nb-base:            #e9e9ee; /* canvas behind windows, deepest/most-recessed surface */
+  --nb-chrome:          #f1f1f5; /* title bar, status bar, side rails, log list, preview well */
+  --nb-surface:         #f7f7fa; /* main content panes, cards */
+  --nb-field:           #ffffff; /* inputs, search boxes, list rows */
+  --nb-field-alt:       #f3f3f7; /* inputs, search boxes, list rows (alt) */
+  --nb-raised:          #eceef2; /* dividers, stepper buttons, neutral button fill */
+  --nb-raised-alt:      #e3e5ea; /* dividers, stepper buttons, neutral button fill (alt) */
+
+  /* ── Color · borders ──────────────────────────────────────────────── */
+  --nb-border-subtle:   #e4e4ea; /* panel separators, 1px hairlines */
+  --nb-border:          #d7d7df; /* input and card borders */
+  --nb-border-alt:      #d1d1da; /* input and card borders (alt) */
+  --nb-border-strong:   #c7c7d2; /* secondary button borders, focused fields */
+  --nb-border-strong-alt: #bfbfcc; /* secondary button borders, focused fields (alt) */
+
+  /* ── Color · text ─────────────────────────────────────────────────── */
+  --nb-text-primary:    #16161d; /* headings, values */
+  --nb-text-bright:     #1f1f28; /* body-strong, labels on chrome */
+  --nb-text-body:       #3a3a46; /* secondary buttons, list items */
+  --nb-text-secondary:  #5c5c6b; /* sublines, hints, log metadata — contrast floor: anything the user *reads* must be this or darker */
+  --nb-text-muted:      #9a9aa8; /* all-caps mono field labels, placeholders — decorative only, never body copy */
+  --nb-text-faint:      #b7b7c2; /* table header strip only — decorative only */
+  --nb-text-subline:    #4a4a58;
+  --nb-text-muted-strong: #3f3f4d;
+  --nb-text-info-muted: #5c5c6e;
+
+  --nb-toast-surface:   #f5f5f8;
+  --nb-outline-subtle:  #d3d3dc;
+  --nb-outline-strong:  #c4c4d0;
+  --nb-elevation-border: #e6d7b0;
+  --nb-modal-border:    #d9d9e2;
+  --nb-preview-unknown-fill: repeating-linear-gradient(135deg, #e6e6ec 0 6px, #eceef2 6px 12px);
+  --nb-log-row-separator: #d7d7e0;
+  --nb-align-icon-stroke: #a9a9b8;
+  --nb-align-icon-fill:   #8f8fa0;
+
+  --nb-accent-rgb:      139, 108, 255;
+  --nb-accent:          #8b6cff;
+  --nb-accent-tint:     rgba(var(--nb-accent-rgb), 0.12);
+  --nb-accent-text:     #6a4fd6;
+
+  --nb-success:             #22a868;
+  --nb-success-on-fill:     #08120c;
+  --nb-warning:             #c98a0f;
+  --nb-warning-text-meta:   #8a661e;
+  --nb-warning-text-message: #6b4f16;
+  --nb-warning-border:      #ead9ad;
+  --nb-danger:              #d6303f;
+  --nb-danger-text:         #a8212e;
+  --nb-danger-border:       #f3c9cc;
+  --nb-on-accent-fg:        #ffffff;
+  --nb-on-accent-fg-amber:  #180f02;
+
+  --nb-placeholder-art: repeating-linear-gradient(135deg, #e3e3ea 0 8px, #ebebf0 8px 16px);
+  --nb-placeholder-thumb-selected: repeating-linear-gradient(135deg, #dcdce4 0 6px, #e6e6ec 6px 12px);
+  --nb-placeholder-thumb: repeating-linear-gradient(135deg, #e0e0e8 0 6px, #ebebf0 6px 12px);
 }

@@ -5,7 +5,7 @@
 
 .nb-hotkeys-page__subline {
   font: 400 12.5px/1.45 var(--nb-font-ui);
-  color: #7a7a8a; /* one-off — doesn't match any named text token */
+  color: var(--nb-text-subline);
   margin-top: 5px;
 }
 
@@ -54,7 +54,7 @@
   gap: 6px;
   margin-top: 6px;
   color: var(--nb-success);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .nb-hotkeys-page__status-dot {
@@ -77,10 +77,10 @@
 }
 
 .nb-hotkeys-page__status--danger {
-  color: #ff6b74;
+  color: var(--nb-danger);
 }
 .nb-hotkeys-page__status--danger .nb-hotkeys-page__status-dot {
-  background: #ff6b74;
+  background: var(--nb-danger);
 }
 
 .nb-hotkeys-page__combo {

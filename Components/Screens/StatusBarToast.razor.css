@@ -60,6 +60,9 @@
 .nb-status-toast--success .nb-status-toast__dot {
   background: var(--nb-success);
 }
+.nb-status-toast--success .nb-status-toast__text {
+  font-size: 11.5px;
+}
 
 .nb-status-toast--warning {
   background: rgba(240, 180, 41, .14);

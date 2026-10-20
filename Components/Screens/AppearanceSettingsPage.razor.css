@@ -1,0 +1,41 @@
+.nb-appearance-page__title {
+  font: var(--nb-text-screen-title-weight) var(--nb-text-screen-title-size)/1.2 var(--nb-font-ui);
+  color: var(--nb-text-primary);
+}
+
+.nb-appearance-page__subline {
+  font: 400 12.5px/1.45 var(--nb-font-ui);
+  color: var(--nb-text-secondary);
+  margin-top: 5px;
+}
+
+.nb-appearance-page__label {
+  margin-top: 22px;
+  margin-bottom: 10px;
+}
+
+.nb-appearance-page__label--spaced {
+  margin-top: 28px;
+}
+
+.nb-appearance-page__chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nb-appearance-page__chip {
+  padding: 6px 14px;
+  border-radius: var(--nb-radius-pill);
+  border: 1px solid var(--nb-border);
+  color: var(--nb-text-secondary);
+  font: 500 12px/1 var(--nb-font-ui);
+  cursor: pointer;
+}
+
+.nb-appearance-page__chip--active {
+  background: rgba(var(--nb-accent-rgb), .16);
+  border-color: rgba(var(--nb-accent-rgb), .4);
+  color: var(--nb-accent-text);
+  font-weight: 600;
+}

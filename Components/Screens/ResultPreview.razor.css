@@ -27,7 +27,7 @@
 .nb-preview__monitor {
   width: 290px;
   height: 132px;
-  border: 1px dashed #33333f;
+  border: 1px dashed var(--nb-outline-subtle);
   border-radius: 4px;
   position: relative;
   display: flex;
@@ -48,7 +48,7 @@
 /* Only the uncovered portion of the monitor needs a texture — when the
    window fills it entirely there's nothing left to show. */
 .nb-preview__monitor--windowed {
-  background: repeating-linear-gradient(135deg, #111116 0 6px, #0d0d11 6px 12px);
+  background: var(--nb-preview-unknown-fill);
 }
 
 .nb-preview__band-x {
@@ -57,14 +57,14 @@
   top: 0;
   height: 100%;
   background: rgba(var(--nb-accent-rgb), .06);
-  border-right: 1px dashed #3a3a4a;
+  border-right: 1px dashed var(--nb-outline-strong);
 }
 
 .nb-preview__band-y {
   position: absolute;
   top: 0;
   background: rgba(var(--nb-accent-rgb), .06);
-  border-bottom: 1px dashed #3a3a4a;
+  border-bottom: 1px dashed var(--nb-outline-strong);
 }
 
 .nb-preview__label-x,
@@ -72,7 +72,7 @@
   position: absolute;
   font-size: 9px;
   font-weight: 500;
-  color: #7a7a8a; /* one-off — doesn't match any named text token */
+  color: var(--nb-text-subline);
 }
 
 .nb-preview__label-x {

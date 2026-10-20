@@ -24,7 +24,7 @@
 </div>
 
 @code {
-    public enum SettingsSection { Monitors, Hotkeys, Behaviour, Artwork, IgnoreList, Permissions, Diagnostics, About }
+    public enum SettingsSection { Monitors, Hotkeys, Behaviour, Appearance, Artwork, IgnoreList, Permissions, Diagnostics, About }
 
     [Parameter] public SettingsSection Section { get; set; } = SettingsSection.Monitors;
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -34,8 +34,9 @@
 
     private static readonly SettingsSection[] NavItems =
     {
-        SettingsSection.Monitors, SettingsSection.Hotkeys, SettingsSection.Behaviour, SettingsSection.Artwork,
-        SettingsSection.IgnoreList, SettingsSection.Permissions, SettingsSection.Diagnostics, SettingsSection.About,
+        SettingsSection.Monitors, SettingsSection.Hotkeys, SettingsSection.Behaviour, SettingsSection.Appearance,
+        SettingsSection.Artwork, SettingsSection.IgnoreList, SettingsSection.Permissions, SettingsSection.Diagnostics,
+        SettingsSection.About,
     };
 
     private static string SectionLabel(SettingsSection s) => s switch
@@ -43,6 +44,7 @@
         SettingsSection.Monitors    => "Monitors",
         SettingsSection.Hotkeys     => "Hotkeys",
         SettingsSection.Behaviour   => "Behaviour",
+        SettingsSection.Appearance  => "Appearance",
         SettingsSection.Artwork     => "Artwork",
         SettingsSection.IgnoreList  => "Ignore List",
         SettingsSection.Permissions => "Permissions",

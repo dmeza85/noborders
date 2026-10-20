@@ -170,7 +170,7 @@
   align-items: center;
   gap: 9px;
   padding: 9px 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--nb-success);
   flex: none;
 }
@@ -220,6 +220,7 @@
   background: rgba(61, 220, 132, .14);
   border: 1px solid var(--nb-border);
   color: var(--nb-success);
+  font-size: 10.5px;
 }
 
 .nb-log-window__detail-pill--info {
@@ -239,7 +240,7 @@
 .nb-log-window__detail-kv {
   font-size: 11px;
   line-height: 1.9;
-  color: #7a7a8a; /* one-off — doesn't match any named text token */
+  color: var(--nb-text-subline);
   margin-top: 12px;
 }
 

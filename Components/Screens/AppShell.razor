@@ -1,6 +1,8 @@
 @namespace NoBorders.Components.Screens
+@using NoBorders
 @using NoBorders.Services
 @inject AppStateService State
+@inject IJSRuntime JS
 @implements IDisposable
 
 @switch (_screen)
@@ -36,11 +38,17 @@
     private MainShell.ShellTab _mainTab = MainShell.ShellTab.Display;
     private SettingsShell.SettingsSection _settingsSection = SettingsShell.SettingsSection.Monitors;
     private GameConfig? _lastSelectedGame;
+    private AppTheme? _lastAppliedTheme;
 
     protected override void OnInitialized()
     {
         _lastSelectedGame = State.SelectedGame;
         State.Changed += OnStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await ApplyThemeIfChanged();
     }
 
     public void Dispose() => State.Changed -= OnStateChanged;
@@ -53,6 +61,14 @@
             _mainTab = MainShell.ShellTab.Display;
         }
         InvokeAsync(StateHasChanged);
+        _ = ApplyThemeIfChanged();
+    }
+
+    private async Task ApplyThemeIfChanged()
+    {
+        if (_lastAppliedTheme == State.AppTheme) return;
+        _lastAppliedTheme = State.AppTheme;
+        await JS.InvokeVoidAsync("nbTheme.setTheme", State.AppTheme.ToString().ToLowerInvariant());
     }
 
     private void OpenSettings() => _screen = Screen.Settings;

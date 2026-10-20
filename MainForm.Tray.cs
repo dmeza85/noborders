@@ -2,7 +2,6 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -21,24 +20,22 @@ namespace NoBorders
 
         private bool _enforcementPaused;
 
-        private static readonly Color TrayChrome       = ColorTranslator.FromHtml("#0b0b0e");
-        private static readonly Color TrayBorder       = ColorTranslator.FromHtml("#23232c");
-        private static readonly Color TrayHover        = Color.FromArgb(255, 26, 23, 43);
-        private static readonly Color TrayTextPrimary  = ColorTranslator.FromHtml("#f2f2f7");
-        private static readonly Color TrayTextBody     = ColorTranslator.FromHtml("#c9c9d6");
-        private static readonly Color TrayTextSecondary = ColorTranslator.FromHtml("#8a8a99");
-        private static readonly Color TrayTextMuted    = ColorTranslator.FromHtml("#55556a");
-        private static readonly Color TrayAccentText   = ColorTranslator.FromHtml("#b9a6ff");
         private static readonly Color TraySuccess      = ColorTranslator.FromHtml("#3ddc84");
+        private static readonly Color TrayAccent       = ColorTranslator.FromHtml("#8b6cff");
+        private static readonly Color TrayDanger       = ColorTranslator.FromHtml("#ff6b74");
+        private static readonly Color TrayMonoDark     = ColorTranslator.FromHtml("#2f2f3a");
+        private static readonly Color TrayMonoLight    = ColorTranslator.FromHtml("#e8e8ee");
 
-        private static readonly Lazy<Bitmap> TrayDotActive = new(() => CreateDotBitmap(TraySuccess));
-        private static readonly Lazy<Bitmap> TrayDotIdle   = new(() => CreateDotBitmap(TrayTextMuted));
         private static readonly Lazy<Font> TrayOpenItemFont = new(() => new Font(SystemFonts.MenuFont ?? SystemFonts.DefaultFont, FontStyle.Bold));
+
+        private Color _trayChrome, _trayBorder, _trayHover;
+        private Color _trayTextPrimary, _trayTextBody, _trayTextSecondary, _trayTextMuted, _trayAccentText;
+        private Bitmap? _trayDotActive, _trayDotIdle;
 
         private void SetupTrayIcon()
         {
-            _trayMenu.Renderer = new TrayMenuRenderer();
-            _trayMenu.BackColor = TrayChrome;
+            ApplyTrayPaletteForTheme(_settings.AppTheme);
+
             _trayMenu.ShowImageMargin = true;
             _trayMenu.Opening += (s, e) => RebuildTrayMenu();
 
@@ -48,6 +45,40 @@ namespace NoBorders
             _trayIcon.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) RestoreFromTray(); };
             _trayIcon.MouseUp += TrayIcon_MouseUp;
             _trayIcon.Visible          = true;
+        }
+
+        private void ApplyTrayPaletteForTheme(AppTheme theme)
+        {
+            if (theme == AppTheme.Light)
+            {
+                _trayChrome        = ColorTranslator.FromHtml("#f1f1f5");
+                _trayBorder        = ColorTranslator.FromHtml("#d7d7df");
+                _trayHover         = ColorTranslator.FromHtml("#e3e5ea");
+                _trayTextPrimary   = ColorTranslator.FromHtml("#16161d");
+                _trayTextBody      = ColorTranslator.FromHtml("#3a3a46");
+                _trayTextSecondary = ColorTranslator.FromHtml("#5c5c6b");
+                _trayTextMuted     = ColorTranslator.FromHtml("#9a9aa8");
+                _trayAccentText    = ColorTranslator.FromHtml("#6a4fd6");
+            }
+            else
+            {
+                _trayChrome        = ColorTranslator.FromHtml("#0b0b0e");
+                _trayBorder        = ColorTranslator.FromHtml("#23232c");
+                _trayHover         = Color.FromArgb(255, 26, 23, 43);
+                _trayTextPrimary   = ColorTranslator.FromHtml("#f2f2f7");
+                _trayTextBody      = ColorTranslator.FromHtml("#c9c9d6");
+                _trayTextSecondary = ColorTranslator.FromHtml("#8a8a99");
+                _trayTextMuted     = ColorTranslator.FromHtml("#55556a");
+                _trayAccentText    = ColorTranslator.FromHtml("#b9a6ff");
+            }
+
+            _trayDotActive?.Dispose();
+            _trayDotIdle?.Dispose();
+            _trayDotActive = CreateDotBitmap(TraySuccess);
+            _trayDotIdle   = CreateDotBitmap(_trayTextMuted);
+
+            _trayMenu.BackColor = _trayChrome;
+            _trayMenu.Renderer  = new TrayMenuRenderer(_trayChrome, _trayBorder, _trayHover);
         }
 
         private static readonly MethodInfo? ShowContextMenuMethod =
@@ -106,7 +137,7 @@ namespace NoBorders
 
             var openItem = new ToolStripMenuItem("Open NoBorders")
             {
-                ForeColor = TrayTextPrimary,
+                ForeColor = _trayTextPrimary,
                 Font      = TrayOpenItemFont.Value,
             };
             openItem.Click += (s, e) => RestoreFromTray();
@@ -124,7 +155,7 @@ namespace NoBorders
                 _trayMenu.Items.Add(new ToolStripMenuItem("No tracked games detected")
                 {
                     Enabled   = false,
-                    ForeColor = TrayTextMuted,
+                    ForeColor = _trayTextMuted,
                 });
             }
             else
@@ -136,8 +167,8 @@ namespace NoBorders
                     _trayMenu.Items.Add(new ToolStripMenuItem(g.GameName)
                     {
                         Enabled   = false,
-                        ForeColor = applied ? TrayTextBody : TrayTextSecondary,
-                        Image     = applied ? TrayDotActive.Value : TrayDotIdle.Value,
+                        ForeColor = applied ? _trayTextBody : _trayTextSecondary,
+                        Image     = applied ? _trayDotActive : _trayDotIdle,
                     });
                 }
             }
@@ -146,14 +177,14 @@ namespace NoBorders
 
             var pauseItem = new ToolStripMenuItem(_enforcementPaused ? "Resume Enforcement" : "Pause Enforcement")
             {
-                ForeColor = _enforcementPaused ? TrayAccentText : TrayTextPrimary,
+                ForeColor = _enforcementPaused ? _trayAccentText : _trayTextPrimary,
             };
             pauseItem.Click += (s, e) => ToggleEnforcementPaused();
             _trayMenu.Items.Add(pauseItem);
 
             _trayMenu.Items.Add(new ToolStripSeparator());
 
-            var exitItem = new ToolStripMenuItem("Exit") { ForeColor = TrayTextPrimary };
+            var exitItem = new ToolStripMenuItem("Exit") { ForeColor = _trayTextPrimary };
             exitItem.Click += (s, e) => { _forceClose = true; Application.Exit(); };
             _trayMenu.Items.Add(exitItem);
 
@@ -193,16 +224,8 @@ namespace NoBorders
         {
             try
             {
-                string fileName = taskbarIsLight ? "tray-16-dark.png" : "tray-16-light.png";
-                var asm = Assembly.GetExecutingAssembly();
-                using Stream? stream = asm.GetManifestResourceStream($"NoBorders.Resources.{fileName}");
-                if (stream == null)
-                {
-                    _trayIcon.Icon = TryExtractIcon(Application.ExecutablePath);
-                    return;
-                }
-
-                using var sourceBmp = new Bitmap(stream);
+                Color markColor = ResolveTrayMarkColor(_settings.TrayIconColor, taskbarIsLight);
+                using var sourceBmp = BuildTrayGlyphBitmap(markColor);
                 Bitmap themedBmp = _enforcementPaused ? ApplyAlphaScale(sourceBmp, 0.45f) : sourceBmp;
                 try
                 {
@@ -232,6 +255,38 @@ namespace NoBorders
                 AppLogger.Log(ex, "ApplyTrayIconForTheme");
                 _trayIcon.Icon = TryExtractIcon(Application.ExecutablePath);
             }
+        }
+
+        private static Color ResolveTrayMarkColor(TrayIconColor variant, bool taskbarIsLight) => variant switch
+        {
+            TrayIconColor.Violet => TrayAccent,
+            TrayIconColor.Green  => TraySuccess,
+            TrayIconColor.Red    => TrayDanger,
+            TrayIconColor.Mono   => taskbarIsLight ? TrayMonoDark : TrayMonoLight,
+            _                    => TrayAccent,
+        };
+
+        private static Bitmap BuildTrayGlyphBitmap(Color markColor)
+        {
+            var bmp = new Bitmap(16, 16, PixelFormat.Format32bppArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.Clear(Color.Transparent);
+
+            using var bracketBrush = new SolidBrush(Color.FromArgb(102, markColor));
+            g.FillRectangle(bracketBrush, 1, 1, 5, 2);
+            g.FillRectangle(bracketBrush, 1, 1, 2, 5);
+            g.FillRectangle(bracketBrush, 1, 11, 2, 4);
+            g.FillRectangle(bracketBrush, 1, 13, 4, 2);
+            g.FillRectangle(bracketBrush, 11, 1, 4, 2);
+            g.FillRectangle(bracketBrush, 13, 1, 2, 4);
+
+            using var markBrush = new SolidBrush(markColor);
+            g.FillRectangle(markBrush, 4, 4, 12, 12);
+
+            using var bandBrush = new SolidBrush(Color.FromArgb(71, Color.White));
+            g.FillRectangle(bandBrush, 4, 4, 12, 3);
+
+            return bmp;
         }
 
         private static Bitmap ApplyAlphaScale(Bitmap source, float alphaScale)
@@ -273,24 +328,38 @@ namespace NoBorders
 
         private sealed class TrayMenuColorTable : ProfessionalColorTable
         {
-            public override Color ToolStripDropDownBackground => TrayChrome;
-            public override Color ImageMarginGradientBegin    => TrayChrome;
-            public override Color ImageMarginGradientMiddle   => TrayChrome;
-            public override Color ImageMarginGradientEnd      => TrayChrome;
-            public override Color MenuBorder                  => TrayBorder;
-            public override Color MenuItemBorder               => TrayHover;
-            public override Color MenuItemSelected             => TrayHover;
-            public override Color MenuItemSelectedGradientBegin => TrayHover;
-            public override Color MenuItemSelectedGradientEnd   => TrayHover;
-            public override Color MenuItemPressedGradientBegin  => TrayHover;
-            public override Color MenuItemPressedGradientEnd    => TrayHover;
-            public override Color SeparatorDark                => TrayBorder;
-            public override Color SeparatorLight               => TrayBorder;
+            private readonly Color _chrome, _border, _hover;
+
+            public TrayMenuColorTable(Color chrome, Color border, Color hover)
+            {
+                _chrome = chrome;
+                _border = border;
+                _hover  = hover;
+            }
+
+            public override Color ToolStripDropDownBackground => _chrome;
+            public override Color ImageMarginGradientBegin    => _chrome;
+            public override Color ImageMarginGradientMiddle   => _chrome;
+            public override Color ImageMarginGradientEnd      => _chrome;
+            public override Color MenuBorder                  => _border;
+            public override Color MenuItemBorder               => _hover;
+            public override Color MenuItemSelected             => _hover;
+            public override Color MenuItemSelectedGradientBegin => _hover;
+            public override Color MenuItemSelectedGradientEnd   => _hover;
+            public override Color MenuItemPressedGradientBegin  => _hover;
+            public override Color MenuItemPressedGradientEnd    => _hover;
+            public override Color SeparatorDark                => _border;
+            public override Color SeparatorLight               => _border;
         }
 
         private sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
         {
-            public TrayMenuRenderer() : base(new TrayMenuColorTable()) { }
+            private readonly SolidBrush _imageMarginBrush;
+
+            public TrayMenuRenderer(Color chrome, Color border, Color hover) : base(new TrayMenuColorTable(chrome, border, hover))
+            {
+                _imageMarginBrush = new SolidBrush(chrome);
+            }
 
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
@@ -304,11 +373,9 @@ namespace NoBorders
                 else base.OnRenderItemImage(e);
             }
 
-            private static readonly SolidBrush ImageMarginBrush = new(TrayChrome);
-
             protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
             {
-                e.Graphics.FillRectangle(ImageMarginBrush, e.AffectedBounds);
+                e.Graphics.FillRectangle(_imageMarginBrush, e.AffectedBounds);
             }
         }
     }

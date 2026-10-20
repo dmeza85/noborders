@@ -3,6 +3,26 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v1.4.0 — 2026-10-20
+
+### New
+
+- **Settings > About now shows the changelog** — this file's notes, right in
+  the app, instead of just the version number.
+- **Settings > Appearance** — a new page for the two settings below.
+- **Light mode** — Dark/Light theme choice. Same layout and violet/green
+  accents either way, just brighter surfaces in Light. Covers the Blazor UI,
+  the tray right-click menu, and the window title bar.
+- **Tray/taskbar icon color choices** — Violet (new default, matches the
+  real taskbar icon), Mono (the previous look), Green, or Red.
+
+### Changed
+
+- **Tray icon now matches the app's taskbar icon by default** (violet
+  "Breakout" mark) instead of the old plain mono silhouette. The icon is
+  drawn in code now rather than loaded from fixed PNGs, so it can follow
+  whichever color is selected above.
+
 ## v1.2.5 — 2026-10-01
 
 ### Changed

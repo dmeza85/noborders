@@ -1,5 +1,8 @@
 @namespace NoBorders.Components.Screens
 @using NoBorders
+@using NoBorders.Services
+@using System.Net
+@using System.Text.RegularExpressions
 
 <div class="nb-about-page__header">
     <img src="/img/noborders-mark-large.svg" alt="" class="nb-about-page__icon" />
@@ -9,3 +12,42 @@
     </div>
 </div>
 <div class="nb-about-page__description">A Windows borderless-window manager for games.</div>
+
+<div class="nb-about-page__changelog-label nb-text-label">What's new</div>
+<div class="nb-about-page__changelog">
+    @foreach (var entry in ChangelogService.Entries)
+    {
+        <div class="nb-about-page__changelog-entry">
+            <div class="nb-about-page__changelog-heading">
+                <span class="nb-mono">@entry.Version</span>
+                @if (!string.IsNullOrEmpty(entry.Date))
+                {
+                    <span class="nb-about-page__changelog-date">@entry.Date</span>
+                }
+            </div>
+            @foreach (var section in entry.Sections)
+            {
+                <div class="nb-about-page__changelog-section">@section.Heading</div>
+                <ul class="nb-about-page__changelog-bullets">
+                    @foreach (var bullet in section.Bullets)
+                    {
+                        <li>@RenderBullet(bullet)</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly Regex BoldPattern = new(@"\*\*(.+?)\*\*", RegexOptions.Compiled);
+    private static readonly Regex CodePattern = new(@"`(.+?)`", RegexOptions.Compiled);
+
+    private static MarkupString RenderBullet(string bullet)
+    {
+        string encoded = WebUtility.HtmlEncode(bullet);
+        string withBold = BoldPattern.Replace(encoded, "<strong>$1</strong>");
+        string withCode = CodePattern.Replace(withBold, "<code>$1</code>");
+        return new MarkupString(withCode);
+    }
+}

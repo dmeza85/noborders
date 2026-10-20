@@ -8,7 +8,7 @@
 
 @code {
     [Parameter] public int Width { get; set; } = 560;
-    [Parameter] public string BorderColor { get; set; } = "#2a2a36";
+    [Parameter] public string BorderColor { get; set; } = "var(--nb-modal-border)";
     [Parameter] public string Background { get; set; } = "var(--nb-base)";
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }
