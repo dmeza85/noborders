@@ -3,6 +3,17 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v1.5.1 — 2026-10-31
+
+### Fixed
+
+- **Constrain mouse to window** could still let the cursor reach the very
+  bottom pixel row of the monitor when the game window's edge sat flush
+  against it, which could trigger the OS's hidden-taskbar hot corner (and
+  with it, taskbar-related focus/activation glitches) even with the cursor
+  lock enabled. The clip rect is now inset 2px from a screen edge it's flush
+  against.
+
 ## v1.5.0 — 2026-10-20
 
 ### New

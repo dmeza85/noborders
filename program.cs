@@ -3896,6 +3896,8 @@ namespace NoBorders
                         var profile = GetEffectiveProfile(match, monId);
                         if (profile.ConstrainMouse && GetWindowRect(hwnd, out RECT r))
                         {
+                            if (r.Bottom >= scr.Bounds.Bottom)
+                                r.Bottom -= 2;
                             ClipCursor(ref r);
                             return;
                         }
