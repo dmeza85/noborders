@@ -70,8 +70,10 @@ status.
 **Games — Matching**
 - Match a game by process name or window title (regex), with a live test
   panel showing which of your currently open windows match.
-- Editable display name (with "fetch from running window"), executable path,
-  and per-game artwork.
+- Editable display name (with "fetch from running window") and per-game
+  artwork. The executable path is captured automatically the first time a
+  game's window is matched to a real running process — shown read-only here
+  — rather than being a field you edit directly.
 
 **Monitors (Settings)**
 - Baseline width/height/offset/lock-cursor defaults per monitor, inherited

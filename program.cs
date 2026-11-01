@@ -3783,8 +3783,30 @@ namespace NoBorders
             }
         }
 
+        private void TryBackfillExePath(GameConfig g, IntPtr hwnd)
+        {
+            try
+            {
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == 0) return;
+
+                using var proc = Process.GetProcessById((int)pid);
+                string? exePath = proc.MainModule?.FileName;
+                if (string.IsNullOrEmpty(exePath)) return;
+
+                g.ExePath = exePath;
+                AppLogger.Log($"Backfilled ExePath for '{g.GameName}': '{exePath}' (matched via regex without a recorded path).");
+                QueueSave();
+                QueueWallpaperEngineSync();
+            }
+            catch (Exception ex) { AppLogger.Log(ex, $"TryBackfillExePath('{g.GameName}')"); }
+        }
+
         private void ApplyBorderless(IntPtr hwnd, GameConfig g)
         {
+            if (string.IsNullOrEmpty(g.ExePath))
+                TryBackfillExePath(g, hwnd);
+
             int style = GetWindowLong(hwnd, GWL_STYLE);
 
             if (!g.IsActive)

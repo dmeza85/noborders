@@ -3,6 +3,22 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v1.6.1 — 2026-11-01
+
+### Fixed
+
+- The Wallpaper Engine restart prompt could reappear immediately after
+  clicking "Restart Wallpaper Engine" — closing the prompt re-activates the
+  main window, which re-checked for a pending restart before Wallpaper
+  Engine had actually relaunched. The pending state is now marked handled as
+  soon as the prompt is shown, so this race can't double-prompt.
+- Games added by process-name/window-title regex (rather than "add from
+  running window") never got an executable path recorded, which silently
+  excluded them from the Wallpaper Engine sync (no way to know which `.exe`
+  to add a rule for). NoBorders now captures the real executable path
+  automatically the first time such a game's window is matched to an actual
+  running process.
+
 ## v1.6.0 — 2026-11-01
 
 ### New

@@ -189,10 +189,16 @@ namespace NoBorders
             string snapshotKey = _settings.WallpaperEngineLastWriteUtc?.ToString("o") ?? string.Empty;
             if (_weRestartPromptDismissedFor == snapshotKey) return;
 
-            PromptRestartWallpaperEngine(info.ExePath, snapshotKey);
+            // Closing the dialog below re-activates this window, which would
+            // otherwise immediately re-trigger this same check before
+            // RestartWallpaperEngine has actually restarted the stale
+            // process — mark the snapshot handled up front, regardless of
+            // what the user clicks, so that race can't double-prompt.
+            _weRestartPromptDismissedFor = snapshotKey;
+            PromptRestartWallpaperEngine(info.ExePath);
         }
 
-        private void PromptRestartWallpaperEngine(string? exePath, string snapshotKey)
+        private void PromptRestartWallpaperEngine(string? exePath)
         {
             ShowConfirmDialog(
                 "Wallpaper Engine",
@@ -200,8 +206,7 @@ namespace NoBorders
                 "Engine needs to restart before it picks them up.\n\n" +
                 "Restart Wallpaper Engine now?",
                 null, "Restart Wallpaper Engine", "Not Now",
-                onConfirm: () => RestartWallpaperEngine(exePath),
-                onCancel: () => _weRestartPromptDismissedFor = snapshotKey);
+                onConfirm: () => RestartWallpaperEngine(exePath));
         }
 
         private void RestartWallpaperEngine(string? exePath)
