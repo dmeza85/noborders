@@ -131,6 +131,10 @@ namespace NoBorders.Services
 
         public void DismissElevationDialog() => _bridge.DismissElevationDialog();
 
+        public void ConfirmDialogAccept() => _bridge.ConfirmDialogAccept();
+
+        public void ConfirmDialogCancel() => _bridge.ConfirmDialogCancel();
+
         public bool VerboseLogging => _bridge.VerboseLogging;
 
         public void ToggleVerboseLogging() => _bridge.VerboseLogging = !_bridge.VerboseLogging;
@@ -198,6 +202,11 @@ namespace NoBorders.Services
         public bool ConstrainMouseDefault => _bridge.ConstrainMouseDefault;
 
         public void ToggleConstrainMouseDefault() => _bridge.ToggleConstrainMouseDefault();
+
+        public bool SyncGamesToWallpaperEngine => _bridge.SyncGamesToWallpaperEngine;
+
+        public void ToggleSyncGamesToWallpaperEngine() =>
+            _bridge.SyncGamesToWallpaperEngine = !_bridge.SyncGamesToWallpaperEngine;
 
         public void MinimizeWindow() => _bridge.MinimizeWindow();
 

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows.Forms;
+using NoBorders.Services;
 
 namespace NoBorders
 {
@@ -134,6 +136,106 @@ namespace NoBorders
         {
             _saveDebounce.Stop();
             _saveDebounce.Start();
+        }
+
+        private void QueueWallpaperEngineSync()
+        {
+            _weSyncDebounce.Stop();
+            _weSyncDebounce.Start();
+        }
+
+        private void RunWallpaperEngineSync()
+        {
+            var result = WallpaperEngineSync.Reconcile(_settings, out var unresolved);
+
+            foreach (string name in unresolved)
+            {
+                if (_weUnresolvedWarnedGames.Add(name))
+                    AppLogger.Log($"Wallpaper Engine sync: couldn't determine an executable name for '{name}', skipping.", LogLevel.Warn);
+            }
+
+            switch (result)
+            {
+                case WallpaperEngineSyncResult.Success:
+                    _weConfigNotFoundWarned = false;
+                    _weWriteFailedWarned    = false;
+                    SaveConfig();
+                    break;
+                case WallpaperEngineSyncResult.ConfigNotFound:
+                    if (!_weConfigNotFoundWarned)
+                    {
+                        _weConfigNotFoundWarned = true;
+                        ShowToast("Couldn't find Wallpaper Engine's config.json\nSet a manual path, or make sure Wallpaper Engine is installed.", LogLevel.Warn);
+                    }
+                    break;
+                case WallpaperEngineSyncResult.WriteFailed:
+                case WallpaperEngineSyncResult.UserSectionNotFound:
+                    if (!_weWriteFailedWarned)
+                    {
+                        _weWriteFailedWarned = true;
+                        ShowToast("Couldn't update Wallpaper Engine's app rules\nIt may be open and holding the file.", LogLevel.Error);
+                    }
+                    break;
+            }
+        }
+
+        private void OnFormActivatedCheckWallpaperEngine(object? sender, EventArgs e)
+        {
+            if (!_settings.SyncGamesToWallpaperEngine) return;
+
+            var info = WallpaperEngineSync.GetPendingRestartInfo(_settings);
+            if (!info.RestartNeeded) return;
+
+            string snapshotKey = _settings.WallpaperEngineLastWriteUtc?.ToString("o") ?? string.Empty;
+            if (_weRestartPromptDismissedFor == snapshotKey) return;
+
+            PromptRestartWallpaperEngine(info.ExePath, snapshotKey);
+        }
+
+        private void PromptRestartWallpaperEngine(string? exePath, string snapshotKey)
+        {
+            ShowConfirmDialog(
+                "Wallpaper Engine",
+                "NoBorders has updated Wallpaper Engine's app rules, but Wallpaper " +
+                "Engine needs to restart before it picks them up.\n\n" +
+                "Restart Wallpaper Engine now?",
+                null, "Restart Wallpaper Engine", "Not Now",
+                onConfirm: () => RestartWallpaperEngine(exePath),
+                onCancel: () => _weRestartPromptDismissedFor = snapshotKey);
+        }
+
+        private void RestartWallpaperEngine(string? exePath)
+        {
+            try
+            {
+                foreach (string name in new[] { "wallpaper64", "wallpaper32", "wallpaperui" })
+                {
+                    foreach (var p in Process.GetProcessesByName(name))
+                    {
+                        try { p.Kill(); p.WaitForExit(3000); }
+                        catch (Exception ex) { AppLogger.Log(ex, $"RestartWallpaperEngine: kill '{name}'"); }
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
+                {
+                    Process.Start(new ProcessStartInfo(exePath)
+                    {
+                        UseShellExecute  = true,
+                        WorkingDirectory = Path.GetDirectoryName(exePath)!
+                    });
+                    ShowToast("Wallpaper Engine restarted\nNew app rules are now active.", LogLevel.Ok);
+                }
+                else
+                {
+                    ShowToast("Couldn't find Wallpaper Engine's executable to relaunch it.\nPlease start it manually.", LogLevel.Warn);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log(ex, "RestartWallpaperEngine");
+                ShowToast("Couldn't restart Wallpaper Engine — see noborders.log for details.", LogLevel.Error);
+            }
         }
     }
 }

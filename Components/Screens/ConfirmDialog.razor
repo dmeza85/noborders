@@ -1,0 +1,32 @@
+@namespace NoBorders.Components.Screens
+@using NoBorders.Services
+@inject AppStateService State
+
+<div class="nb-elevation">
+    <div class="nb-elevation__header">
+        <div class="nb-elevation__icon @(IsError ? "nb-elevation__icon--danger" : "")">!</div>
+        <div class="nb-elevation__title">@Title</div>
+    </div>
+    <div class="nb-elevation__body">@Body</div>
+    @if (!string.IsNullOrEmpty(Detail))
+    {
+        <div class="nb-elevation__detail nb-mono">@Detail</div>
+    }
+    <div class="nb-elevation__actions">
+        <div class="nb-elevation__spacer"></div>
+        @if (!string.IsNullOrEmpty(CancelText))
+        {
+            <button type="button" class="nb-btn nb-btn--outline nb-btn--compact" @onclick="() => State.ConfirmDialogCancel()">@CancelText</button>
+        }
+        <button type="button" class="nb-btn @(IsError ? "nb-btn--danger-outline" : "nb-btn--warning")" @onclick="() => State.ConfirmDialogAccept()">@ConfirmText</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Body { get; set; } = "";
+    [Parameter] public string Detail { get; set; } = "";
+    [Parameter] public string ConfirmText { get; set; } = "Confirm";
+    [Parameter] public string CancelText { get; set; } = "";
+    [Parameter] public bool IsError { get; set; } = false;
+}

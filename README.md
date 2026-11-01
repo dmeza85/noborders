@@ -106,6 +106,17 @@ status.
 **Behaviour**
 - Minimize to tray (keeps enforcing while hidden), start with Windows, start
   minimized.
+- Sync tracked games to Wallpaper Engine — see **Wallpaper Engine** below.
+
+**Wallpaper Engine**
+- Optional sync (Settings → Behaviour): every actively-tracked game gets a
+  `running`/`pause` rule added to Wallpaper Engine's own Application Rules,
+  so your wallpaper pauses while you play. NoBorders only ever touches rules
+  it added itself — anything you've configured by hand in Wallpaper Engine
+  is left alone, including removal when a game stops being tracked.
+- Since Wallpaper Engine only reloads its rules at its own startup, NoBorders
+  offers to restart it for you whenever a synced change hasn't been picked
+  up yet.
 
 **Appearance**
 - Dark or Light theme, covering the full UI, the tray right-click menu, and

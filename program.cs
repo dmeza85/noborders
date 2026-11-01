@@ -140,6 +140,12 @@ namespace NoBorders
 
         public bool VerboseLogging { get; set; } = false;
 
+        public bool   SyncGamesToWallpaperEngine        { get; set; } = false;
+        public string WallpaperEngineConfigPathOverride { get; set; } = string.Empty;
+        public HashSet<string> WallpaperEngineManagedExes { get; set; }
+            = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public DateTime? WallpaperEngineLastWriteUtc { get; set; } = null;
+
         public TrayIconColor TrayIconColor { get; set; } = TrayIconColor.Violet;
 
         public AppTheme AppTheme { get; set; } = AppTheme.Dark;
@@ -545,9 +551,13 @@ namespace NoBorders
         void ConfirmRestartAsStandardUser();
         bool AlwaysRunAsAdmin { get; set; }
         bool VerboseLogging { get; set; }
+        bool SyncGamesToWallpaperEngine { get; set; }
+        string WallpaperEngineConfigPathOverride { get; set; }
         TrayIconColor TrayIconColor { get; set; }
         AppTheme AppTheme { get; set; }
         void DismissElevationDialog();
+        void ConfirmDialogAccept();
+        void ConfirmDialogCancel();
         bool ToastVisible { get; }
         string ToastTitle { get; }
         string ToastDetail { get; }
@@ -878,6 +888,10 @@ namespace NoBorders
         private bool   _webViewNeedsRepaintAfterWake = false;
         private bool   _isElevated = false;
         private readonly HashSet<string> _elevationWarnedGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _weUnresolvedWarnedGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private bool _weConfigNotFoundWarned = false;
+        private bool _weWriteFailedWarned = false;
+        private string _weRestartPromptDismissedFor = string.Empty;
 
         private readonly Dictionary<IntPtr, int>      _consecutiveEnforceChanges = new Dictionary<IntPtr, int>();
         private readonly Dictionary<IntPtr, DateTime> _enforceBackoffUntil       = new Dictionary<IntPtr, DateTime>();
@@ -907,6 +921,7 @@ namespace NoBorders
         private readonly System.Windows.Forms.Timer _clipTimer      = new System.Windows.Forms.Timer { Interval = 100 };
         private readonly System.Windows.Forms.Timer _statusTimer    = new System.Windows.Forms.Timer { Interval = 2500 };
         private readonly System.Windows.Forms.Timer _saveDebounce   = new System.Windows.Forms.Timer { Interval = 600 };
+        private readonly System.Windows.Forms.Timer _weSyncDebounce = new System.Windows.Forms.Timer { Interval = 1500 };
 
         private readonly NotifyIcon       _trayIcon = new NotifyIcon();
         private readonly ContextMenuStrip _trayMenu = new ContextMenuStrip();
@@ -1039,6 +1054,28 @@ namespace NoBorders
             get => _settings.AlwaysRunAsAdmin;
             set { _settings.AlwaysRunAsAdmin = value; QueueSave(); _appState.RaiseChanged(); }
         }
+        bool IMainFormBridge.SyncGamesToWallpaperEngine
+        {
+            get => _settings.SyncGamesToWallpaperEngine;
+            set
+            {
+                _settings.SyncGamesToWallpaperEngine = value;
+                QueueSave();
+                _appState.RaiseChanged();
+                if (value) QueueWallpaperEngineSync();
+            }
+        }
+        string IMainFormBridge.WallpaperEngineConfigPathOverride
+        {
+            get => _settings.WallpaperEngineConfigPathOverride;
+            set
+            {
+                _settings.WallpaperEngineConfigPathOverride = value;
+                QueueSave();
+                _appState.RaiseChanged();
+                QueueWallpaperEngineSync();
+            }
+        }
         bool IMainFormBridge.VerboseLogging
         {
             get => _settings.VerboseLogging;
@@ -1070,6 +1107,18 @@ namespace NoBorders
             }
         }
         void IMainFormBridge.DismissElevationDialog() => CloseElevationDialog();
+        void IMainFormBridge.ConfirmDialogAccept()
+        {
+            var action = _confirmDialogOnConfirm;
+            CloseConfirmDialog();
+            action?.Invoke();
+        }
+        void IMainFormBridge.ConfirmDialogCancel()
+        {
+            var action = _confirmDialogOnCancel;
+            CloseConfirmDialog();
+            action?.Invoke();
+        }
         bool IMainFormBridge.ToastVisible => _toastVisible;
         string IMainFormBridge.ToastTitle => _toastTitle;
         string IMainFormBridge.ToastDetail => _toastDetail;
@@ -1127,8 +1176,11 @@ namespace NoBorders
             _clipTimer.Tick     += ClipTimer_Tick;
             _statusTimer.Tick   += (s, e) => { _statusTimer.Stop(); _lblStatus.Text = string.Empty; };
             _saveDebounce.Tick  += (s, e) => { _saveDebounce.Stop(); SaveConfig(); };
+            _weSyncDebounce.Tick += (s, e) => { _weSyncDebounce.Stop(); RunWallpaperEngineSync(); };
+            QueueWallpaperEngineSync();
 
             this.Resize      += OnResize;
+            this.Activated   += OnFormActivatedCheckWallpaperEngine;
             this.FormClosing += OnFormClosing;
             this.Load        += OnLoad;
 
@@ -1279,13 +1331,12 @@ namespace NoBorders
                     fileName.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
                 {
                     AppLogger.Log($"RestartAsAdmin: resolved path looks wrong (fileName='{fileName}', exists={File.Exists(exePath)}). Aborting restart.");
-                    MessageBox.Show(
+                    ShowConfirmDialog("Restart Failed",
                         "NoBorders couldn't determine the correct file to relaunch " +
                         $"(resolved path: \"{exePath}\").\n\n" +
                         "As a workaround, close NoBorders, then right-click NoBorders.exe " +
                         "in File Explorer and choose \"Run as administrator\".",
-                        "Restart Failed",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        null, "OK", null, onConfirm: () => { });
                     return;
                 }
 
@@ -1356,12 +1407,11 @@ namespace NoBorders
                     fileName.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
                 {
                     AppLogger.Log($"RestartAsStandardUser: resolved path looks wrong (fileName='{fileName}', exists={File.Exists(exePath)}). Aborting restart.");
-                    MessageBox.Show(
+                    ShowConfirmDialog("Restart Failed",
                         "NoBorders couldn't determine the correct file to relaunch " +
                         $"(resolved path: \"{exePath}\").\n\n" +
                         "As a workaround, close NoBorders, then start NoBorders.exe normally from File Explorer (without \"Run as administrator\").",
-                        "Restart Failed",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        null, "OK", null, onConfirm: () => { });
                     return;
                 }
 
@@ -2556,6 +2606,7 @@ namespace NoBorders
             UpdateActiveButton();
             SaveUIToProfile(_activeScope);
             SaveConfig();
+            QueueWallpaperEngineSync();
             EnforceGame(_selectedGame);
             _lstGames.Invalidate();
             ShowStatus(_chkActive.Checked
@@ -2744,6 +2795,7 @@ namespace NoBorders
 
             _settings.Games.Remove(game);
             SaveConfig();
+            QueueWallpaperEngineSync();
             PopulateGamesList();
             ShowStatus($"{name} removed.");
         }
@@ -2903,17 +2955,16 @@ namespace NoBorders
             int count = _settings.IgnoredProcesses.Count;
             if (count == 0) return;
 
-            var confirm = MessageBox.Show(
+            ShowConfirmDialog("Clear Ignore List",
                 $"Remove all {count} program{(count == 1 ? "" : "s")} you've added to the ignore list?\n\n" +
                 "This can't be undone. NoBorders' own built-in system-process " +
                 "filtering (Explorer, Task Manager, etc.) isn't affected either way.",
-                "Clear Ignore List",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (confirm != DialogResult.Yes) return;
-
-            _settings.IgnoredProcesses.Clear();
-            SaveConfig();
-            _appState.RaiseChanged();
+                null, "Clear", "Cancel", onConfirm: () =>
+                {
+                    _settings.IgnoredProcesses.Clear();
+                    SaveConfig();
+                    _appState.RaiseChanged();
+                });
         }
 
         private void ExportLog()
@@ -2939,22 +2990,23 @@ namespace NoBorders
             catch (Exception ex)
             {
                 AppLogger.Log(ex, "ExportLog");
-                MessageBox.Show(this, "Couldn't export the log — see noborders.log for details.",
-                    "Export Log", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowConfirmDialog("Export Log", "Couldn't export the log — see noborders.log for details.",
+                    null, "OK", null, onConfirm: () => { }, isError: true);
             }
         }
 
         private void ConfirmFullReset()
         {
-            var confirm = MessageBox.Show(
+            ShowConfirmDialog("Full Reset",
                 "This will permanently erase ALL NoBorders settings — every tracked " +
                 "game, custom resolution, hotkey, ignore-list entry and your " +
                 "SteamGridDB API key — and restart the app as if it had just been " +
                 "installed.\n\nThis can't be undone.",
-                "Full Reset",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-            if (confirm != DialogResult.Yes) return;
+                null, "Reset Everything", "Cancel", onConfirm: DoFullReset, height: 340);
+        }
 
+        private void DoFullReset()
+        {
             try
             {
                 AppLogger.Log("ConfirmFullReset: user-initiated full reset.");
@@ -2980,11 +3032,10 @@ namespace NoBorders
                 if (!File.Exists(exePath) || fileName.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
                 {
                     AppLogger.Log($"ConfirmFullReset: resolved path looks wrong (fileName='{fileName}', exists={File.Exists(exePath)}). Aborting relaunch.");
-                    MessageBox.Show(
+                    ShowConfirmDialog("Full Reset",
                         "Settings were reset, but NoBorders couldn't relaunch itself " +
                         $"(resolved path: \"{exePath}\").\n\nPlease close and reopen NoBorders manually.",
-                        "Full Reset",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        null, "OK", null, onConfirm: () => { });
                     return;
                 }
 
@@ -3018,10 +3069,8 @@ namespace NoBorders
             catch (Exception ex)
             {
                 AppLogger.Log(ex, "ConfirmFullReset");
-                MessageBox.Show(
-                    "Full reset failed — see noborders.log for details.",
-                    "Full Reset",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowConfirmDialog("Full Reset", "Full reset failed — see noborders.log for details.",
+                    null, "OK", null, onConfirm: () => { }, isError: true);
             }
         }
 
@@ -3131,6 +3180,7 @@ namespace NoBorders
 
             _settings.Games.Add(game);
             SaveConfig();
+            QueueWallpaperEngineSync();
             CacheIcon(exePath);
             PopulateGamesList();
             int newIdx = _lstGames.Items.IndexOf(game);
@@ -3199,11 +3249,10 @@ namespace NoBorders
                 m.ID.Equals(sel, StringComparison.OrdinalIgnoreCase));
             if (isConnected)
             {
-                MessageBox.Show(
+                ShowConfirmDialog("Monitor Still Connected",
                     $"\"{sel}\" is currently connected and can't be deleted.\n\n" +
                     "Unplug or disable the monitor first, then delete it here.",
-                    "Monitor Still Connected",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    null, "OK", null, onConfirm: () => { });
                 return;
             }
 
@@ -3212,30 +3261,29 @@ namespace NoBorders
                 ? $"\n\nThis will also remove the saved profile for this monitor from {affectedGames} game(s)."
                 : string.Empty;
 
-            var result = MessageBox.Show(
+            ShowConfirmDialog("Delete Monitor",
                 $"Permanently delete all saved settings for \"{sel}\"?{impactLine}\n\n" +
                 "This cannot be undone.",
-                "Delete Monitor",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (result != DialogResult.Yes) return;
+                null, "Delete", "Cancel", onConfirm: () =>
+                {
+                    _settings.MonitorDefaults.Remove(sel);
+                    _settings.KnownMonitors.Remove(sel);
 
-            _settings.MonitorDefaults.Remove(sel);
-            _settings.KnownMonitors.Remove(sel);
+                    foreach (var g in _settings.Games)
+                        g.Profiles.Remove(sel);
 
-            foreach (var g in _settings.Games)
-                g.Profiles.Remove(sel);
+                    SaveConfig();
+                    AppLogger.Log($"Deleted monitor '{sel}' — removed default and profiles from {affectedGames} game(s).");
 
-            SaveConfig();
-            AppLogger.Log($"Deleted monitor '{sel}' — removed default and profiles from {affectedGames} game(s).");
+                    RefreshMonitors();
+                    if (_selectedGame != null)
+                    {
+                        int idx = _lstGames.SelectedIndex;
+                        if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
+                    }
 
-            RefreshMonitors();
-            if (_selectedGame != null)
-            {
-                int idx = _lstGames.SelectedIndex;
-                if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
-            }
-
-            ShowStatus($"Deleted monitor \"{sel}\" and its saved settings.");
+                    ShowStatus($"Deleted monitor \"{sel}\" and its saved settings.");
+                }, height: 310);
         }
 
         private void DeleteMonitorDefault(string scope)
@@ -3260,32 +3308,31 @@ namespace NoBorders
                 ? $"\n\nThis will also remove saved profiles for these monitors from {affectedGames} game(s)."
                 : string.Empty;
 
-            var result = MessageBox.Show(
+            ShowConfirmDialog("Remove All Saved Monitors",
                 $"Permanently delete all {saved.Count} saved, not-connected monitor(s)?{impactLine}\n\n" +
                 "This cannot be undone.",
-                "Remove All Saved Monitors",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (result != DialogResult.Yes) return;
+                null, "Remove All", "Cancel", onConfirm: () =>
+                {
+                    foreach (string name in saved)
+                    {
+                        _settings.MonitorDefaults.Remove(name);
+                        _settings.KnownMonitors.Remove(name);
+                        foreach (var g in _settings.Games) g.Profiles.Remove(name);
+                    }
 
-            foreach (string name in saved)
-            {
-                _settings.MonitorDefaults.Remove(name);
-                _settings.KnownMonitors.Remove(name);
-                foreach (var g in _settings.Games) g.Profiles.Remove(name);
-            }
+                    SaveConfig();
+                    AppLogger.Log($"Removed all saved monitors ({saved.Count}) — affected {affectedGames} game(s).");
 
-            SaveConfig();
-            AppLogger.Log($"Removed all saved monitors ({saved.Count}) — affected {affectedGames} game(s).");
+                    RefreshMonitors();
+                    if (_selectedGame != null)
+                    {
+                        int idx = _lstGames.SelectedIndex;
+                        if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
+                    }
 
-            RefreshMonitors();
-            if (_selectedGame != null)
-            {
-                int idx = _lstGames.SelectedIndex;
-                if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
-            }
-
-            ShowStatus($"Removed {saved.Count} saved monitor(s).");
-            _appState.RaiseChanged();
+                    ShowStatus($"Removed {saved.Count} saved monitor(s).");
+                    _appState.RaiseChanged();
+                }, height: 310);
         }
 
         private void BtnSaveDefault_Click(object? sender, EventArgs e)
@@ -3347,38 +3394,37 @@ namespace NoBorders
                 ? $"\n\n{existingProfiles} game(s) already have their own profile for this monitor — those will be overwritten."
                 : string.Empty;
 
-            var result = MessageBox.Show(
+            ShowConfirmDialog("Apply to All Games",
                 $"Apply {profile.Width}×{profile.Height} @ {profile.OffsetX},{profile.OffsetY} on \"{sel}\" to all {_settings.Games.Count} tracked game(s)/program(s)?{impactLine}\n\n" +
                 "This cannot be undone.",
-                "Apply to All Games",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (result != DialogResult.Yes) return;
-
-            _settings.MonitorDefaults[sel] = profile;
-            foreach (var g in _settings.Games)
-            {
-                g.Profiles[sel] = new GameDisplayProfile
+                null, "Apply", "Cancel", onConfirm: () =>
                 {
-                    Width          = profile.Width,
-                    Height         = profile.Height,
-                    OffsetX        = profile.OffsetX,
-                    OffsetY        = profile.OffsetY,
-                    ConstrainMouse = profile.ConstrainMouse
-                };
-            }
+                    _settings.MonitorDefaults[sel] = profile;
+                    foreach (var g in _settings.Games)
+                    {
+                        g.Profiles[sel] = new GameDisplayProfile
+                        {
+                            Width          = profile.Width,
+                            Height         = profile.Height,
+                            OffsetX        = profile.OffsetX,
+                            OffsetY        = profile.OffsetY,
+                            ConstrainMouse = profile.ConstrainMouse
+                        };
+                    }
 
-            SaveConfig();
-            AppLogger.Log($"Applied monitor default for '{sel}' to all {_settings.Games.Count} game(s).");
+                    SaveConfig();
+                    AppLogger.Log($"Applied monitor default for '{sel}' to all {_settings.Games.Count} game(s).");
 
-            if (_selectedGame != null)
-            {
-                int idx = _lstGames.SelectedIndex;
-                if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
-            }
+                    if (_selectedGame != null)
+                    {
+                        int idx = _lstGames.SelectedIndex;
+                        if (idx >= 0) LstGames_SelectedIndexChanged(this, EventArgs.Empty);
+                    }
 
-            ShowStatus($"Applied \"{sel}\" settings to {_settings.Games.Count} game(s).");
-            ShowToast($"Applied to {_settings.Games.Count} game(s)\n{sel}", LogLevel.Ok);
-            _appState.RaiseChanged();
+                    ShowStatus($"Applied \"{sel}\" settings to {_settings.Games.Count} game(s).");
+                    ShowToast($"Applied to {_settings.Games.Count} game(s)\n{sel}", LogLevel.Ok);
+                    _appState.RaiseChanged();
+                }, height: 310);
         }
 
         private void ToggleHotkeyAddCapture()
@@ -3974,6 +4020,83 @@ namespace NoBorders
         {
             if (_elevationDialogForm is not { IsDisposed: false } dialog) return;
             _elevationDialogForm = null;
+            dialog.Close();
+            dialog.Dispose();
+        }
+
+        private Form?   _confirmDialogForm;
+        private Action? _confirmDialogOnConfirm;
+        private Action? _confirmDialogOnCancel;
+
+        private void ShowConfirmDialog(
+            string title, string body, string? detail,
+            string confirmText, string? cancelText,
+            Action onConfirm, Action? onCancel = null,
+            bool isError = false, int height = 270)
+        {
+            if (!this.IsHandleCreated) return;
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new MethodInvoker(() =>
+                    ShowConfirmDialog(title, body, detail, confirmText, cancelText, onConfirm, onCancel, isError, height)));
+                return;
+            }
+
+            if (_confirmDialogForm is { IsDisposed: false }) return;
+
+            _confirmDialogOnConfirm = onConfirm;
+            _confirmDialogOnCancel  = onCancel;
+
+            const int dialogWidth = 470;
+
+            var dialogView = new ArtworkAwareBlazorWebView
+            {
+                HostPage = "wwwroot\\index.html",
+                Dock     = DockStyle.Fill,
+                Services = _blazorServices
+            };
+            var parameters = new Dictionary<string, object?>
+            {
+                [nameof(Components.Screens.ConfirmDialog.Title)]       = title,
+                [nameof(Components.Screens.ConfirmDialog.Body)]        = body,
+                [nameof(Components.Screens.ConfirmDialog.Detail)]      = detail ?? string.Empty,
+                [nameof(Components.Screens.ConfirmDialog.ConfirmText)] = confirmText,
+                [nameof(Components.Screens.ConfirmDialog.CancelText)]  = cancelText ?? string.Empty,
+                [nameof(Components.Screens.ConfirmDialog.IsError)]     = isError
+            };
+            dialogView.RootComponents.Add<Components.Screens.ConfirmDialog>("#app", parameters);
+
+            var dialog = new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                ShowInTaskbar   = false,
+                TopMost         = true,
+                Size            = new Size(dialogWidth, height),
+                StartPosition   = FormStartPosition.Manual,
+                BackColor       = Color.FromArgb(0x0b, 0x0b, 0x0e)
+            };
+
+            var screen = Screen.PrimaryScreen?.WorkingArea ?? Screen.AllScreens[0].WorkingArea;
+            dialog.Location = new Point(
+                screen.X + (screen.Width  - dialog.Width)  / 2,
+                screen.Y + (screen.Height - dialog.Height) / 2);
+
+            dialog.Controls.Add(dialogView);
+
+            using (var path = RoundedRect(new Rectangle(0, 0, dialog.Width, dialog.Height), 10))
+                dialog.Region = new Region(path);
+
+            _confirmDialogForm = dialog;
+            dialog.Show();
+            dialog.Activate();
+        }
+
+        private void CloseConfirmDialog()
+        {
+            if (_confirmDialogForm is not { IsDisposed: false } dialog) return;
+            _confirmDialogForm = null;
+            _confirmDialogOnConfirm = null;
+            _confirmDialogOnCancel  = null;
             dialog.Close();
             dialog.Dispose();
         }

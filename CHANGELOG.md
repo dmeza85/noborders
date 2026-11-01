@@ -3,6 +3,29 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v1.6.0 — 2026-11-01
+
+### New
+
+- **Sync tracked games to Wallpaper Engine** (Settings → Behaviour) — every
+  actively-tracked game automatically gets a `running`/`pause` rule added to
+  Wallpaper Engine's own Application Rules list, so your wallpaper pauses
+  while you play. Rules NoBorders adds are tracked separately from anything
+  you've configured yourself in Wallpaper Engine, so your own rules are never
+  touched or removed.
+- NoBorders now offers to restart Wallpaper Engine for you when it's added a
+  rule Wallpaper Engine hasn't picked up yet — Wallpaper Engine only reloads
+  its rules at its own startup, so this is required for the sync above to
+  actually take effect while it's already running.
+
+### Changed
+
+- Every confirmation and informational popup (Clear Ignore List, Full Reset,
+  Delete Monitor, Remove All Saved Monitors, Apply to All Games, the new
+  Wallpaper Engine restart prompt, and several failure/guard messages) now
+  uses the same branded dialog style as the existing "Restart as
+  Administrator" prompt, instead of a native Windows message box.
+
 ## v1.5.1 — 2026-10-31
 
 ### Fixed

@@ -25,6 +25,13 @@
     </div>
     <ToggleSwitch On="@State.StartMinimized" OnToggle="() => State.ToggleStartMinimized()" />
 </div>
+<div class="nb-behaviour-page__toggle-row nb-behaviour-page__toggle-row--divided">
+    <div class="nb-behaviour-page__toggle-info">
+        <div class="nb-behaviour-page__toggle-name">Sync games to Wallpaper Engine</div>
+        <div class="nb-behaviour-page__toggle-sub">Pauses Wallpaper Engine while a tracked game runs</div>
+    </div>
+    <ToggleSwitch On="@State.SyncGamesToWallpaperEngine" OnToggle="() => State.ToggleSyncGamesToWallpaperEngine()" />
+</div>
 
 @code {
     protected override void OnInitialized() => State.Changed += OnStateChanged;
