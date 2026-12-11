@@ -4,11 +4,6 @@
   gap: 14px;
 }
 
-.nb-about-page__icon {
-  width: 48px;
-  height: 48px;
-}
-
 .nb-about-page__title {
   font: var(--nb-text-screen-title-weight) var(--nb-text-screen-title-size)/1.2 var(--nb-font-ui);
   color: var(--nb-text-primary);

@@ -70,8 +70,8 @@ status.
 **Games — Matching**
 - Match a game by process name or window title (regex), with a live test
   panel showing which of your currently open windows match.
-- Editable display name (with "fetch from running window") and per-game
-  artwork. The executable path is captured automatically the first time a
+- Editable display name — type a cleaner name and press Enter (or use
+  "fetch from running window") — and per-game artwork. The executable path is captured automatically the first time a
   game's window is matched to a real running process — shown read-only here
   — rather than being a field you edit directly.
 
@@ -79,7 +79,8 @@ status.
 - Baseline width/height/offset/lock-cursor defaults per monitor, inherited
   by newly-added games.
 - Remembers monitors that are currently disconnected (last-known
-  resolution), separate from the connected list.
+  resolution and when each was last connected — highlighted after 90 days),
+  separate from the connected list.
 - "Apply to All Games" pushes a monitor's baseline onto every existing game
   at once; "Detect Displays" re-scans.
 
@@ -123,8 +124,9 @@ status.
 **Appearance**
 - Dark or Light theme, covering the full UI, the tray right-click menu, and
   the window title bar.
-- Tray/taskbar icon color: Violet (default, matches the real taskbar icon),
-  Mono, Green, or Red.
+- Accent color that themes the whole app and the tray/taskbar icon: Violet
+  (default), Blue, Orange, Green, Red, Mono, or any custom color from a
+  color-wheel picker.
 
 **Diagnostics**
 - Live Activity Log (filter by Info/Warn/Error, free-text search,
@@ -139,8 +141,8 @@ status.
   `CHANGELOG.md`.
 
 **Tray icon**
-- Matches the real taskbar icon by default (color configurable — see
-  Appearance above), dims when enforcement is paused.
+- Follows the accent color (see Appearance above), dims when enforcement is
+  paused.
 - Right-click menu shows your tracked games with a live borderless-status
   dot, plus Pause/Resume Enforcement.
 

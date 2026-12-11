@@ -38,7 +38,7 @@
     private MainShell.ShellTab _mainTab = MainShell.ShellTab.Display;
     private SettingsShell.SettingsSection _settingsSection = SettingsShell.SettingsSection.Monitors;
     private GameConfig? _lastSelectedGame;
-    private AppTheme? _lastAppliedTheme;
+    private string? _lastAppliedThemeSignature;
 
     protected override void OnInitialized()
     {
@@ -66,9 +66,10 @@
 
     private async Task ApplyThemeIfChanged()
     {
-        if (_lastAppliedTheme == State.AppTheme) return;
-        _lastAppliedTheme = State.AppTheme;
-        await JS.InvokeVoidAsync("nbTheme.setTheme", State.AppTheme.ToString().ToLowerInvariant());
+        string signature = State.AccentSignature;
+        if (_lastAppliedThemeSignature == signature) return;
+        _lastAppliedThemeSignature = signature;
+        await JS.InvokeVoidAsync("nbTheme.apply", State.AppTheme.ToString().ToLowerInvariant(), State.AccentCssVariables);
     }
 
     private void OpenSettings() => _screen = Screen.Settings;

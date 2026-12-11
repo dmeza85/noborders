@@ -1,0 +1,24 @@
+@namespace NoBorders.Components.Screens
+@using NoBorders.Services
+@inject IJSRuntime JS
+@inject AppStateService State
+
+@code {
+    [Parameter] public string Selector { get; set; } = "";
+    [Parameter] public Action<int>? OnMeasured { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await JS.InvokeVoidAsync("nbTheme.apply", State.AppTheme.ToString().ToLowerInvariant(), State.AccentCssVariables);
+            if (OnMeasured == null || string.IsNullOrEmpty(Selector)) return;
+            int height = await JS.InvokeAsync<int>("nbPopup.contentHeight", Selector);
+            if (height > 0) OnMeasured(height);
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+}

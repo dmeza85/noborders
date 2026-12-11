@@ -21,8 +21,6 @@ namespace NoBorders
         private bool _enforcementPaused;
 
         private static readonly Color TraySuccess      = ColorTranslator.FromHtml("#3ddc84");
-        private static readonly Color TrayAccent       = ColorTranslator.FromHtml("#8b6cff");
-        private static readonly Color TrayDanger       = ColorTranslator.FromHtml("#ff6b74");
         private static readonly Color TrayMonoDark     = ColorTranslator.FromHtml("#2f2f3a");
         private static readonly Color TrayMonoLight    = ColorTranslator.FromHtml("#e8e8ee");
 
@@ -71,6 +69,10 @@ namespace NoBorders
                 _trayTextMuted     = ColorTranslator.FromHtml("#55556a");
                 _trayAccentText    = ColorTranslator.FromHtml("#b9a6ff");
             }
+
+            if (_settings.TrayIconColor != TrayIconColor.Violet)
+                _trayAccentText = Services.AccentPalette.AccentText(
+                    Services.AccentPalette.Resolve(_settings.TrayIconColor, _settings.CustomAccentColor, theme), theme);
 
             _trayDotActive?.Dispose();
             _trayDotIdle?.Dispose();
@@ -213,6 +215,13 @@ namespace NoBorders
             ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
         }
 
+        private void ApplyAccentToTray()
+        {
+            ApplyTrayPaletteForTheme(_settings.AppTheme);
+            RebuildTrayMenu();
+            ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
+        }
+
         private void RefreshTrayIconForTheme()
         {
             bool light = IsSystemTaskbarLightTheme();
@@ -224,7 +233,7 @@ namespace NoBorders
         {
             try
             {
-                Color markColor = ResolveTrayMarkColor(_settings.TrayIconColor, taskbarIsLight);
+                Color markColor = ResolveTrayMarkColor(_settings.TrayIconColor, _settings.CustomAccentColor, taskbarIsLight);
                 using var sourceBmp = BuildTrayGlyphBitmap(markColor);
                 Bitmap themedBmp = _enforcementPaused ? ApplyAlphaScale(sourceBmp, 0.45f) : sourceBmp;
                 try
@@ -257,13 +266,10 @@ namespace NoBorders
             }
         }
 
-        private static Color ResolveTrayMarkColor(TrayIconColor variant, bool taskbarIsLight) => variant switch
+        private static Color ResolveTrayMarkColor(TrayIconColor variant, string customHex, bool taskbarIsLight) => variant switch
         {
-            TrayIconColor.Violet => TrayAccent,
-            TrayIconColor.Green  => TraySuccess,
-            TrayIconColor.Red    => TrayDanger,
-            TrayIconColor.Mono   => taskbarIsLight ? TrayMonoDark : TrayMonoLight,
-            _                    => TrayAccent,
+            TrayIconColor.Mono => taskbarIsLight ? TrayMonoDark : TrayMonoLight,
+            _                  => Services.AccentPalette.Resolve(variant, customHex, AppTheme.Dark),
         };
 
         private static Bitmap BuildTrayGlyphBitmap(Color markColor)

@@ -32,7 +32,10 @@
         <div class="nb-monitors-page__grid">
             @foreach (var name in SavedDisconnected)
             {
+                var lastUtc = State.GetMonitorLastConnectedUtc(name);
                 <MonitorCard @key="name" Name="@name" Detail="@SavedDetail(name)" Saved="true" Selected="@(name == DisplayedMonitorName)"
+                             LastConnected="@LastConnectedText(lastUtc)" LastConnectedTooltip="@LastConnectedTooltip(lastUtc)"
+                             LastConnectedStale="@IsStale(lastUtc)"
                              OnSelect="() => State.SelectMonitorDefaultScope(name)"
                              OnRemove="() => State.DeleteMonitorDefault(name)" />
             }
@@ -209,6 +212,30 @@
             .Where(k => !State.Monitors.Any(m => string.Equals(m.ID, k, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    private const int StaleAfterDays = 90;
+
+    private static string LastConnectedText(DateTime? utc)
+    {
+        if (utc == null) return "last connected: unknown";
+        var local = utc.Value.ToLocalTime();
+        int days = (DateTime.Now.Date - local.Date).Days;
+        return days switch
+        {
+            <= 0 => "last connected today",
+            1    => "last connected yesterday",
+            < 60 => $"last connected {days} days ago",
+            _    => $"last connected {local:MMM d, yyyy}",
+        };
+    }
+
+    private static string LastConnectedTooltip(DateTime? utc) =>
+        utc == null
+            ? "Not seen since NoBorders started tracking connection dates."
+            : $"Last connected {utc.Value.ToLocalTime():f}";
+
+    private static bool IsStale(DateTime? utc) =>
+        utc != null && (DateTime.UtcNow - utc.Value).TotalDays >= StaleAfterDays;
 
     private int GameCountFor(string monitorName) =>
         State.Games.Count(g => g.Profiles.ContainsKey(monitorName));

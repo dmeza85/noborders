@@ -3,6 +3,41 @@
 Versioning: `major.minor.patch`. Patch bumps are small fixes, minor bumps
 add functionality, major bumps are major releases.
 
+## v2.0.0 — 2026-12-11
+
+### New
+
+- **Accent colors that theme the whole app** (Settings → Appearance) — pick
+  Violet, Blue, Orange, Green, Red or Mono, and the entire interface follows:
+  buttons, selections, active tabs, the borderless preview, the app logo,
+  dialogs, toasts, the tray icon and the tray menu. Text shades are adjusted
+  automatically so labels stay readable in both Dark and Light themes.
+- **Custom color picker** — "Custom…" opens a color wheel with a brightness
+  slider and hex entry, with a live preview of how buttons will look.
+- **Rename games inline** (Games → Matching) — the Display Name is now an
+  editable field. Type a cleaner name and press Enter or Save Changes; Undo
+  reverts it. Saving an empty name keeps the previous one.
+- **"Last connected" dates for disconnected monitors** (Settings → Monitors)
+  — every saved, not-connected monitor shows when it was last seen, turning
+  yellow after 90 days so old monitors and virtual displays are easy to spot
+  and remove. Monitors disconnected before this version show "unknown" until
+  they're seen again.
+
+### Changed
+
+- Confirmation dialogs, the Administrator-rights prompt and the corner toast
+  now size themselves to their message — no more empty space under short
+  messages or clipped text in long ones. Paragraph breaks in dialog messages
+  now display properly.
+- Dialogs and toasts now follow the Light theme (they previously always
+  rendered dark).
+
+### Fixed
+
+- Updated the WebView package to 10.0.16, which pulls in a patched
+  `Microsoft.Extensions.Validation` (high-severity advisory
+  GHSA-rqwp-67g9-2w53).
+
 ## v1.6.1 — 2026-11-01
 
 ### Fixed

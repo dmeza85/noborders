@@ -21,8 +21,10 @@
         <button type="button" class="nb-btn @(IsError ? "nb-btn--danger-outline" : "nb-btn--warning")" @onclick="() => State.ConfirmDialogAccept()">@ConfirmText</button>
     </div>
 </div>
+<PopupFit Selector=".nb-elevation" OnMeasured="OnContentMeasured" />
 
 @code {
+    [Parameter] public Action<int>? OnContentMeasured { get; set; }
     [Parameter] public string Title { get; set; } = "";
     [Parameter] public string Body { get; set; } = "";
     [Parameter] public string Detail { get; set; } = "";

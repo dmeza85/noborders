@@ -10,6 +10,11 @@
             <span class="nb-monitor-card__name">@Name</span>
         </div>
         <div class="nb-monitor-card__detail nb-mono">@Detail</div>
+        @if (!string.IsNullOrEmpty(LastConnected))
+        {
+            <div class="nb-monitor-card__last-connected nb-mono @(LastConnectedStale ? "nb-monitor-card__last-connected--stale" : "")"
+                 title="@LastConnectedTooltip">@LastConnected</div>
+        }
     </div>
     @if (Saved)
     {
@@ -20,6 +25,9 @@
 @code {
     [Parameter] public string Name { get; set; } = "";
     [Parameter] public string Detail { get; set; } = "";
+    [Parameter] public string LastConnected { get; set; } = "";
+    [Parameter] public string LastConnectedTooltip { get; set; } = "";
+    [Parameter] public bool LastConnectedStale { get; set; }
     [Parameter] public bool Selected { get; set; }
     [Parameter] public bool Saved { get; set; }
     [Parameter] public bool Primary { get; set; }

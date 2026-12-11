@@ -12,6 +12,7 @@ namespace NoBorders
         {
             try
             {
+                var previouslyConnected = _monitors.Select(m => m.ID).ToList();
                 _monitors.Clear();
                 var gdiMap    = BuildGdiToFriendlyMap();
                 var seenNames = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -47,6 +48,21 @@ namespace NoBorders
                     }
                 }
 
+                var now = DateTime.UtcNow;
+                foreach (string id in previouslyConnected)
+                {
+                    if (_monitors.Any(m => string.Equals(m.ID, id, StringComparison.OrdinalIgnoreCase))) continue;
+                    _settings.MonitorLastConnectedUtc[id] = now;
+                    AppLogger.LogVerbose($"Monitor disconnected: '{id}'.");
+                    QueueSave();
+                }
+                foreach (var m in _monitors)
+                {
+                    if (_settings.MonitorLastConnectedUtc.ContainsKey(m.ID)) continue;
+                    _settings.MonitorLastConnectedUtc[m.ID] = now;
+                    QueueSave();
+                }
+
                 var primaryFirst = _monitors.OrderByDescending(m => m.Primary).ToList();
                 _monitors.Clear();
                 _monitors.AddRange(primaryFirst);
@@ -54,6 +70,13 @@ namespace NoBorders
                 SyncMonitorComboBoxes();
             }
             catch (Exception ex) { AppLogger.Log(ex, "RefreshMonitors"); }
+        }
+
+        private void StampConnectedMonitors()
+        {
+            var now = DateTime.UtcNow;
+            foreach (var m in _monitors)
+                _settings.MonitorLastConnectedUtc[m.ID] = now;
         }
 
         private void DetectDisplays()

@@ -18,8 +18,10 @@
         <button type="button" class="nb-btn nb-btn--warning" @onclick="OnRestartClick">@ButtonText</button>
     </div>
 </div>
+<PopupFit Selector=".nb-elevation" OnMeasured="OnContentMeasured" />
 
 @code {
+    [Parameter] public Action<int>? OnContentMeasured { get; set; }
     // Empty means the generic restart-as-admin trigger; non-empty names the
     // specific game that triggered an automatic elevation prompt. Ignored
     // when ToStandardUser is true (that direction has no per-game trigger).

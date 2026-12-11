@@ -45,6 +45,8 @@ namespace NoBorders.Services
 
         public string PendingDisplayName => _bridge.PendingDisplayName;
 
+        public void SetPendingDisplayName(string name) => _bridge.SetPendingDisplayName(name);
+
         public void FetchName() => _bridge.FetchNameForSelectedGame();
 
         public string PendingRegexPattern => _bridge.PendingRegexPattern;
@@ -143,6 +145,15 @@ namespace NoBorders.Services
 
         public void SetTrayIconColor(TrayIconColor color) => _bridge.TrayIconColor = color;
 
+        public string CustomAccentColor => _bridge.CustomAccentColor;
+
+        public void SetCustomAccent(string hex) => _bridge.SetCustomAccent(hex);
+
+        public Dictionary<string, string>? AccentCssVariables =>
+            AccentPalette.CssVariables(_bridge.TrayIconColor, _bridge.CustomAccentColor, _bridge.AppTheme);
+
+        public string AccentSignature => $"{_bridge.TrayIconColor}|{_bridge.CustomAccentColor}|{_bridge.AppTheme}";
+
         public AppTheme AppTheme => _bridge.AppTheme;
 
         public void SetAppTheme(AppTheme theme) => _bridge.AppTheme = theme;
@@ -155,6 +166,9 @@ namespace NoBorders.Services
 
         public MonitorResolution? GetLastKnownMonitorResolution(string monitorId) =>
             _bridge.GetLastKnownMonitorResolution(monitorId);
+
+        public DateTime? GetMonitorLastConnectedUtc(string monitorId) =>
+            _bridge.GetMonitorLastConnectedUtc(monitorId);
 
         public string ArtworkApiKey => _bridge.ArtworkApiKey;
         public void SetArtworkApiKey(string key) => _bridge.SetSteamGridDbApiKey(key);

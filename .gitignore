@@ -23,3 +23,5 @@ DEV_NOTES.md
 
 # Test project - kept locally for development, not pushed.
 NoBorders.Tests/
+
+.instance/

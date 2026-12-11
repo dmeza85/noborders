@@ -58,6 +58,7 @@ namespace NoBorders
                 _settings.HotkeyRefreshApp ??= new HotkeyConfig { Modifiers = MOD_CONTROL, Key = (uint)Keys.F11 };
                 _settings.IgnoredProcesses ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 _settings.LastKnownMonitorResolutions ??= new Dictionary<string, MonitorResolution>(StringComparer.OrdinalIgnoreCase);
+                _settings.MonitorLastConnectedUtc ??= new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
                 _settings.IgnoredProcesses.ExceptWith(_systemProcessBlocklist);
 
@@ -125,6 +126,8 @@ namespace NoBorders
                     : Convert.ToBase64String(ProtectedData.Protect(
                         System.Text.Encoding.UTF8.GetBytes(_settings.SteamGridDbApiKey),
                         null, DataProtectionScope.CurrentUser));
+
+                StampConnectedMonitors();
 
                 var opts = new JsonSerializerOptions { WriteIndented = true };
                 File.WriteAllText(_configPath, JsonSerializer.Serialize(_settings, opts));

@@ -115,7 +115,9 @@ namespace NoBorders
 
         public Dictionary<string, MonitorResolution> LastKnownMonitorResolutions { get; set; }
             = new Dictionary<string, MonitorResolution>(StringComparer.OrdinalIgnoreCase);
-        public List<GameConfig> Games              { get; set; } = new List<GameConfig>();
+        public Dictionary<string, DateTime> MonitorLastConnectedUtc { get; set; }
+            = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        public List<GameConfig> Games             { get; set; } = new List<GameConfig>();
         public bool             MinimizeToTray     { get; set; } = true;
         public bool             StartWithWindows   { get; set; } = false;
         public bool             StartMinimized     { get; set; } = false;
@@ -148,10 +150,12 @@ namespace NoBorders
 
         public TrayIconColor TrayIconColor { get; set; } = TrayIconColor.Violet;
 
+        public string CustomAccentColor { get; set; } = "#8b6cff";
+
         public AppTheme AppTheme { get; set; } = AppTheme.Dark;
     }
 
-    public enum TrayIconColor { Violet, Mono, Green, Red }
+    public enum TrayIconColor { Violet, Mono, Green, Red, Orange, Blue, Custom }
 
     public enum AppTheme { Dark, Light }
 
@@ -506,6 +510,7 @@ namespace NoBorders
         void ReapplyBorderless();
         void LoadMonitorDefaultsForSelectedGame();
         string PendingDisplayName { get; }
+        void SetPendingDisplayName(string name);
         void FetchNameForSelectedGame();
         string PendingRegexPattern { get; }
         void SetPendingRegexPattern(string pattern);
@@ -554,6 +559,8 @@ namespace NoBorders
         bool SyncGamesToWallpaperEngine { get; set; }
         string WallpaperEngineConfigPathOverride { get; set; }
         TrayIconColor TrayIconColor { get; set; }
+        string CustomAccentColor { get; }
+        void SetCustomAccent(string hex);
         AppTheme AppTheme { get; set; }
         void DismissElevationDialog();
         void ConfirmDialogAccept();
@@ -564,6 +571,7 @@ namespace NoBorders
         string ToastIconPath { get; }
         LogLevel ToastLevel { get; }
         MonitorResolution? GetLastKnownMonitorResolution(string monitorId);
+        DateTime? GetMonitorLastConnectedUtc(string monitorId);
         List<string> GetIgnoredProcesses();
         void AddIgnoredProcess(string exeName);
         void RemoveIgnoredProcess(string exeName);
@@ -1006,6 +1014,7 @@ namespace NoBorders
         void IMainFormBridge.ReapplyBorderless() => ReapplyBorderlessForSelectedGame();
         void IMainFormBridge.LoadMonitorDefaultsForSelectedGame() => LoadMonitorDefaultsForSelectedGame();
         string IMainFormBridge.PendingDisplayName => _txtGameName.Text;
+        void IMainFormBridge.SetPendingDisplayName(string name) => SetPendingDisplayName(name);
         void IMainFormBridge.FetchNameForSelectedGame() => FetchNameForSelectedGame();
         string IMainFormBridge.PendingRegexPattern => _txtRegex.Text;
         void IMainFormBridge.SetPendingRegexPattern(string pattern) => SetPendingRegexPattern(pattern);
@@ -1088,9 +1097,19 @@ namespace NoBorders
             {
                 _settings.TrayIconColor = value;
                 QueueSave();
-                ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
+                ApplyAccentToTray();
                 _appState.RaiseChanged();
             }
+        }
+        string IMainFormBridge.CustomAccentColor => _settings.CustomAccentColor;
+        void IMainFormBridge.SetCustomAccent(string hex)
+        {
+            if (!Services.AccentPalette.TryParseHex(hex, out var color)) return;
+            _settings.CustomAccentColor = Services.AccentPalette.ToHex(color);
+            _settings.TrayIconColor     = TrayIconColor.Custom;
+            QueueSave();
+            ApplyAccentToTray();
+            _appState.RaiseChanged();
         }
         AppTheme IMainFormBridge.AppTheme
         {
@@ -1101,8 +1120,7 @@ namespace NoBorders
                 QueueSave();
                 if (this.IsHandleCreated) ApplyTitleBarTheme();
                 ApplyTrayPaletteForTheme(value);
-                RebuildTrayMenu();
-                ApplyTrayIconForTheme(IsSystemTaskbarLightTheme());
+                ApplyAccentToTray();
                 _appState.RaiseChanged();
             }
         }
@@ -1126,6 +1144,8 @@ namespace NoBorders
         LogLevel IMainFormBridge.ToastLevel => _toastLevel;
         MonitorResolution? IMainFormBridge.GetLastKnownMonitorResolution(string monitorId) =>
             _settings.LastKnownMonitorResolutions.TryGetValue(monitorId, out var res) ? res : null;
+        DateTime? IMainFormBridge.GetMonitorLastConnectedUtc(string monitorId) =>
+            _settings.MonitorLastConnectedUtc.TryGetValue(monitorId, out var utc) ? utc : null;
         List<string> IMainFormBridge.GetIgnoredProcesses() => GetIgnoredProcesses();
         void IMainFormBridge.AddIgnoredProcess(string exeName) => AddIgnoredProcess(exeName);
         void IMainFormBridge.RemoveIgnoredProcess(string exeName) => RemoveIgnoredProcess(exeName);
@@ -2707,6 +2727,12 @@ namespace NoBorders
             _btnFetchName.PerformClick();
         }
 
+        private void SetPendingDisplayName(string name)
+        {
+            _txtGameName.Text = name;
+            _appState.RaiseChanged();
+        }
+
         private void SetPendingRegexPattern(string pattern)
         {
             _txtRegex.Text = pattern;
@@ -2723,7 +2749,9 @@ namespace NoBorders
         {
             if (_selectedGame == null) return;
             CaptureUndoSnapshot(_selectedGame);
-            _selectedGame.GameName     = _txtGameName.Text.Trim();
+            string newName = SanitizeDisplayName(_txtGameName.Text);
+            if (newName.Length > 0) _selectedGame.GameName = newName;
+            _txtGameName.Text = _selectedGame.GameName;
             _selectedGame.RegexPattern = _txtRegex.Text.Trim();
             _selectedGame.MatchTarget  = _pendingMatchTarget;
             _selectedGame.InvalidatePattern();
@@ -3268,6 +3296,7 @@ namespace NoBorders
                 {
                     _settings.MonitorDefaults.Remove(sel);
                     _settings.KnownMonitors.Remove(sel);
+                    _settings.MonitorLastConnectedUtc.Remove(sel);
 
                     foreach (var g in _settings.Games)
                         g.Profiles.Remove(sel);
@@ -3317,6 +3346,7 @@ namespace NoBorders
                     {
                         _settings.MonitorDefaults.Remove(name);
                         _settings.KnownMonitors.Remove(name);
+                        _settings.MonitorLastConnectedUtc.Remove(name);
                         foreach (var g in _settings.Games) g.Profiles.Remove(name);
                     }
 
@@ -4006,10 +4036,13 @@ namespace NoBorders
                 Dock     = DockStyle.Fill,
                 Services = _blazorServices
             };
+            Form? host = null;
             var parameters = new Dictionary<string, object?>
             {
                 [nameof(Components.Screens.ElevationDialog.GameName)]       = gameName,
-                [nameof(Components.Screens.ElevationDialog.ToStandardUser)] = toStandardUser
+                [nameof(Components.Screens.ElevationDialog.ToStandardUser)] = toStandardUser,
+                [nameof(Components.Screens.ElevationDialog.OnContentMeasured)] =
+                    (Action<int>)(h => { if (host != null) FitPopupHeight(host, h, 10, CenterOnScreen); })
             };
             dialogView.RootComponents.Add<Components.Screens.ElevationDialog>("#app", parameters);
 
@@ -4023,19 +4056,15 @@ namespace NoBorders
                 BackColor       = Color.FromArgb(0x0b, 0x0b, 0x0e)
             };
 
-            var screen = Screen.PrimaryScreen?.WorkingArea ?? Screen.AllScreens[0].WorkingArea;
-            dialog.Location = new Point(
-                screen.X + (screen.Width  - dialog.Width)  / 2,
-                screen.Y + (screen.Height - dialog.Height) / 2);
-
             dialog.Controls.Add(dialogView);
 
-            using (var path = RoundedRect(new Rectangle(0, 0, dialog.Width, dialog.Height), 10))
-                dialog.Region = new Region(path);
-
+            host = dialog;
             _elevationDialogForm = dialog;
-            dialog.Show();
-            dialog.Activate();
+            ShowPopupFitToContent(dialog, 10, CenterOnScreen, () =>
+            {
+                dialog.Show();
+                dialog.Activate();
+            });
         }
 
         private void CloseElevationDialog()
@@ -4077,8 +4106,11 @@ namespace NoBorders
                 Dock     = DockStyle.Fill,
                 Services = _blazorServices
             };
+            Form? host = null;
             var parameters = new Dictionary<string, object?>
             {
+                [nameof(Components.Screens.ConfirmDialog.OnContentMeasured)] =
+                    (Action<int>)(h => { if (host != null) FitPopupHeight(host, h, 10, CenterOnScreen); }),
                 [nameof(Components.Screens.ConfirmDialog.Title)]       = title,
                 [nameof(Components.Screens.ConfirmDialog.Body)]        = body,
                 [nameof(Components.Screens.ConfirmDialog.Detail)]      = detail ?? string.Empty,
@@ -4098,19 +4130,15 @@ namespace NoBorders
                 BackColor       = Color.FromArgb(0x0b, 0x0b, 0x0e)
             };
 
-            var screen = Screen.PrimaryScreen?.WorkingArea ?? Screen.AllScreens[0].WorkingArea;
-            dialog.Location = new Point(
-                screen.X + (screen.Width  - dialog.Width)  / 2,
-                screen.Y + (screen.Height - dialog.Height) / 2);
-
             dialog.Controls.Add(dialogView);
 
-            using (var path = RoundedRect(new Rectangle(0, 0, dialog.Width, dialog.Height), 10))
-                dialog.Region = new Region(path);
-
+            host = dialog;
             _confirmDialogForm = dialog;
-            dialog.Show();
-            dialog.Activate();
+            ShowPopupFitToContent(dialog, 10, CenterOnScreen, () =>
+            {
+                dialog.Show();
+                dialog.Activate();
+            });
         }
 
         private void CloseConfirmDialog()
@@ -4187,8 +4215,13 @@ namespace NoBorders
                 Dock     = DockStyle.Fill,
                 Services = _blazorServices
             };
+            Form? host = null;
+            Func<Rectangle, Size, Point> placeToast = (area, size) =>
+                new Point(area.Right - size.Width - cornerGap, area.Bottom - size.Height - cornerGap);
             var parameters = new Dictionary<string, object?>
             {
+                [nameof(Components.Screens.Toast.OnContentMeasured)] =
+                    (Action<int>)(h => { if (host != null) FitPopupHeight(host, h, 8, placeToast); }),
                 [nameof(Components.Screens.Toast.Title)]   = title,
                 [nameof(Components.Screens.Toast.Detail)]  = detail,
                 [nameof(Components.Screens.Toast.Level)]   = level,
@@ -4206,15 +4239,8 @@ namespace NoBorders
                 BackColor       = Color.FromArgb(0x11, 0x11, 0x16)
             };
 
-            var screen = Screen.PrimaryScreen?.WorkingArea ?? Screen.AllScreens[0].WorkingArea;
-            toast.Location = new Point(
-                screen.Right  - toast.Width  - cornerGap,
-                screen.Bottom - toast.Height - cornerGap);
-
             toast.Controls.Add(toastView);
-
-            using (var path = RoundedRect(new Rectangle(0, 0, toast.Width, toast.Height), 8))
-                toast.Region = new Region(path);
+            host = toast;
 
             var closeTimer = new System.Windows.Forms.Timer { Interval = holdMs };
             closeTimer.Tick += (s, e) =>
@@ -4225,8 +4251,11 @@ namespace NoBorders
                 toast.Dispose();
             };
 
-            toast.Show();
-            NativeMethods.ShowWindowNoActivate(toast.Handle);
+            ShowPopupFitToContent(toast, 8, placeToast, () =>
+            {
+                toast.Show();
+                NativeMethods.ShowWindowNoActivate(toast.Handle);
+            });
             closeTimer.Start();
         }
 

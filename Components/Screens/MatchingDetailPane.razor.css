@@ -32,6 +32,20 @@
   color: var(--nb-text-primary);
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nb-matching-pane__name-field::placeholder {
+  color: var(--nb-text-muted);
+}
+
+.nb-matching-pane__name-field:focus {
+  outline: none;
+  border-color: var(--nb-accent);
+}
+
+.nb-matching-pane__name-field:disabled {
+  opacity: 0.5;
 }
 
 .nb-matching-pane__fetch-btn {

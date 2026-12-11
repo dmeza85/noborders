@@ -20,16 +20,6 @@
   flex: none;
 }
 
-/* Borderless Gaming App UI/icon_export (README.md there): the pixel-grid
-   16-viewBox violet mark, same #8b6cff as --nb-accent — matches what used
-   to be a flat color square here, just with the real brand mark now. SVG,
-   not a raster PNG, so it stays crisp at any Windows DPI scale. */
-.nb-shell__mark {
-  width: 16px;
-  height: 16px;
-  background: url('img/noborders-mark.svg') no-repeat center / contain;
-  flex: none;
-}
 
 .nb-shell__wordmark {
   color: var(--nb-text-bright);

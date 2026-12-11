@@ -1,0 +1,116 @@
+@namespace NoBorders.Components.Screens
+@using System.Drawing
+@using System.Globalization
+@using NoBorders.Services
+@inject IJSRuntime JS
+
+<ModalOverlay Width="380">
+    <div class="nb-color-wheel__header">
+        <div class="nb-color-wheel__title">Custom color</div>
+        <div class="nb-color-wheel__subline">Pick a base color for the app, tray and taskbar icon.</div>
+    </div>
+
+    <div class="nb-color-wheel__body">
+        <div class="nb-color-wheel__wheel" @ref="_wheelRef"
+             @onpointerdown="OnPointerDown" @onpointermove="OnPointerMove" @onpointerup="OnPointerUp">
+            <div class="nb-color-wheel__shade" style="opacity:@((1 - _value).ToString("0.###", CultureInfo.InvariantCulture))"></div>
+            <div class="nb-color-wheel__marker" style="left:@Css(MarkerX)px;top:@Css(MarkerY)px;background:@Hex"></div>
+        </div>
+
+        <div class="nb-text-label nb-color-wheel__label">BRIGHTNESS</div>
+        <input type="range" class="nb-color-wheel__slider" min="20" max="100" step="1"
+               value="@((int)Math.Round(_value * 100))" @oninput="OnValueInput"
+               style="background:linear-gradient(to right, #000, @AccentPalette.ToHex(AccentPalette.FromHsv(_hue, _saturation, 1)))" />
+
+        <div class="nb-color-wheel__row">
+            <div class="nb-color-wheel__swatch" style="background:@Hex"></div>
+            <input type="text" class="nb-color-wheel__hex nb-mono" maxlength="7" spellcheck="false"
+                   value="@_hexText" @oninput="OnHexInput" />
+            <div class="nb-color-wheel__sample" style="background:@Hex;color:@AccentPalette.ToHex(AccentPalette.OnAccentForeground(Current))">Sample</div>
+        </div>
+    </div>
+
+    <div class="nb-color-wheel__footer">
+        <div class="nb-color-wheel__spacer"></div>
+        <button type="button" class="nb-btn nb-btn--outline" @onclick="() => OnCancel.InvokeAsync()">Cancel</button>
+        <button type="button" class="nb-btn nb-btn--primary" @onclick="() => OnApply.InvokeAsync(Hex)">Apply</button>
+    </div>
+</ModalOverlay>
+
+@code {
+    [Parameter] public string InitialHex { get; set; } = "#8b6cff";
+    [Parameter] public EventCallback<string> OnApply { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private const double WheelSize = 200;
+    private const double Radius = WheelSize / 2;
+    private const double MinValue = 0.2;
+
+    private ElementReference _wheelRef;
+    private double _hue, _saturation, _value = 1;
+    private string _hexText = "";
+    private bool _dragging;
+
+    private Color Current => AccentPalette.FromHsv(_hue, _saturation, _value);
+    private string Hex => AccentPalette.ToHex(Current);
+
+    private double MarkerX => Radius + Math.Sin(_hue * Math.PI / 180) * _saturation * Radius;
+    private double MarkerY => Radius - Math.Cos(_hue * Math.PI / 180) * _saturation * Radius;
+
+    private static string Css(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        if (!AccentPalette.TryParseHex(InitialHex, out var c)) c = AccentPalette.Violet;
+        SetFromColor(c);
+    }
+
+    private void SetFromColor(Color c)
+    {
+        (_hue, _saturation, _value) = AccentPalette.ToHsv(c);
+        _value = Math.Max(_value, MinValue);
+        _hexText = Hex;
+    }
+
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        _dragging = true;
+        await JS.InvokeVoidAsync("nbTheme.capturePointer", _wheelRef, e.PointerId);
+        PickAt(e.OffsetX, e.OffsetY);
+    }
+
+    private void OnPointerMove(PointerEventArgs e)
+    {
+        if (!_dragging) return;
+        PickAt(e.OffsetX, e.OffsetY);
+    }
+
+    private void OnPointerUp(PointerEventArgs e) => _dragging = false;
+
+    private void PickAt(double x, double y)
+    {
+        double dx = x - Radius, dy = y - Radius;
+        double angle = Math.Atan2(dx, -dy) * 180 / Math.PI;
+        _hue = (angle + 360) % 360;
+        _saturation = Math.Clamp(Math.Sqrt(dx * dx + dy * dy) / Radius, 0, 1);
+        _hexText = Hex;
+    }
+
+    private void OnValueInput(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out int v)) return;
+        _value = Math.Clamp(v / 100.0, MinValue, 1);
+        _hexText = Hex;
+    }
+
+    private void OnHexInput(ChangeEventArgs e)
+    {
+        string text = e.Value?.ToString() ?? "";
+        if (AccentPalette.TryParseHex(text, out var c) && text.Trim().TrimStart('#').Length == 6)
+        {
+            (_hue, _saturation, _value) = AccentPalette.ToHsv(c);
+            _value = Math.Max(_value, MinValue);
+        }
+        _hexText = text;
+    }
+}

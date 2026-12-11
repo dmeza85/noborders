@@ -43,6 +43,7 @@
 .nb-elevation__body {
   font: 400 13px/1.55 var(--nb-font-ui);
   color: var(--nb-text-muted-strong);
+  white-space: pre-line;
 }
 
 .nb-elevation__detail {

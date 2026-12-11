@@ -17,8 +17,10 @@
         <div class="nb-toast__progress-fill"></div>
     </div>
 </div>
+<PopupFit Selector=".nb-toast" OnMeasured="OnContentMeasured" />
 
 @code {
+    [Parameter] public Action<int>? OnContentMeasured { get; set; }
     [Parameter] public string Title { get; set; } = "Borderless applied";
     [Parameter] public string Detail { get; set; } = "Helldivers 2 → 2560×1440 on LG 27GP850";
     [Parameter] public LogLevel Level { get; set; } = LogLevel.Ok;

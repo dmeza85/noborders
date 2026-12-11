@@ -42,6 +42,16 @@
   margin-top: 6px;
 }
 
+.nb-monitor-card__last-connected {
+  font-size: 10.5px;
+  color: var(--nb-text-muted);
+  margin-top: 3px;
+}
+
+.nb-monitor-card__last-connected--stale {
+  color: var(--nb-warning);
+}
+
 /* Connected + selected (the current default-editing target) */
 .nb-monitor-card--selected {
   border: 1.5px solid var(--nb-accent);

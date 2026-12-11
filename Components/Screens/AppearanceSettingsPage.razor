@@ -5,7 +5,7 @@
 @implements IDisposable
 
 <div class="nb-appearance-page__title">Appearance</div>
-<div class="nb-appearance-page__subline">Theme and tray/taskbar icon color.</div>
+<div class="nb-appearance-page__subline">Theme and accent color.</div>
 
 <div class="nb-text-label nb-appearance-page__label">THEME</div>
 <div class="nb-appearance-page__chips">
@@ -13,15 +13,50 @@
     <div class="nb-appearance-page__chip @(State.AppTheme == AppTheme.Light ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetAppTheme(AppTheme.Light)">Light</div>
 </div>
 
-<div class="nb-text-label nb-appearance-page__label nb-appearance-page__label--spaced">TRAY &amp; TASKBAR ICON COLOR</div>
+<div class="nb-text-label nb-appearance-page__label nb-appearance-page__label--spaced">ACCENT COLOR</div>
+<div class="nb-appearance-page__hint">Used across the app and for the tray &amp; taskbar icon.</div>
 <div class="nb-appearance-page__chips">
-    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Violet ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Violet)">Violet</div>
-    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Mono ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Mono)">Mono</div>
-    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Green ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Green)">Green</div>
-    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Red ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(TrayIconColor.Red)">Red</div>
+    @foreach (var option in Presets)
+    {
+        <div class="nb-appearance-page__chip @(State.TrayIconColor == option.Value ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => State.SetTrayIconColor(option.Value)">
+            <span class="nb-appearance-page__swatch" style="background:@SwatchFor(option.Value)"></span>@option.Label
+        </div>
+    }
+    <div class="nb-appearance-page__chip @(State.TrayIconColor == TrayIconColor.Custom ? "nb-appearance-page__chip--active" : "")" role="button" @onclick="() => _showPicker = true">
+        <span class="nb-appearance-page__swatch nb-appearance-page__swatch--custom" style="@CustomSwatchStyle"></span>Custom…
+    </div>
 </div>
 
+@if (_showPicker)
+{
+    <ColorWheelModal InitialHex="@State.CustomAccentColor" OnApply="ApplyCustom" OnCancel="() => _showPicker = false" />
+}
+
 @code {
+    private bool _showPicker;
+
+    private static readonly (TrayIconColor Value, string Label)[] Presets =
+    {
+        (TrayIconColor.Violet, "Violet"),
+        (TrayIconColor.Blue,   "Blue"),
+        (TrayIconColor.Orange, "Orange"),
+        (TrayIconColor.Green,  "Green"),
+        (TrayIconColor.Red,    "Red"),
+        (TrayIconColor.Mono,   "Mono"),
+    };
+
+    private string SwatchFor(TrayIconColor value) =>
+        AccentPalette.ToHex(AccentPalette.Resolve(value, State.CustomAccentColor, State.AppTheme));
+
+    private string CustomSwatchStyle =>
+        State.TrayIconColor == TrayIconColor.Custom ? $"background:{State.CustomAccentColor}" : "";
+
+    private void ApplyCustom(string hex)
+    {
+        _showPicker = false;
+        State.SetCustomAccent(hex);
+    }
+
     protected override void OnInitialized() => State.Changed += OnStateChanged;
     public void Dispose() => State.Changed -= OnStateChanged;
     private void OnStateChanged() => InvokeAsync(StateHasChanged);
